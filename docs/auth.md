@@ -22,6 +22,14 @@ Sign the user into Game Center (iOS/macOS) or Google Play Games (Android). This 
  GameAuth.signIn();
 ```
 
+**Optional Parameters:**
+
+- `ignoreImages` (default: `false`): When set to `true`, skips loading the player's icon image, so `PlayerData.iconImage` and `Player.getPlayerIconImage()` are `null`. Otherwise the icon is loaded and encoded on every sign-in and for each new `player` stream subscription, including `isSignedIn`. On Android the decode goes through Play services `ImageManager` without downsampling, which Play Console's Android vitals reports. Useful when your UI does not show the Game Center or Play Games avatar. The setting is kept until the next `signIn` call; `Player.getPlayerHiResImage()` is not affected.
+
+```dart
+ GameAuth.signIn(ignoreImages: true); // Skip loading the player's icon image
+```
+
 ## Is Signed In
 
 A boolean value to check if the user is currently signed into Game Center or Google Play Games.
