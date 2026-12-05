@@ -8,7 +8,10 @@ import FlutterMacOS
 class Friends: BaseGamesServices {
 
   func showFriendsList(result: @escaping FlutterResult) {
-    if #available(iOS 15.0, macOS 12.0, *) {
+    if #available(iOS 18.0, macOS 15.0, *) {
+        GKAccessPoint.shared.trigger(state: .localPlayerFriendsList, handler: {})
+        result(Messages.success)
+    } else if #available(iOS 15.0, macOS 12.0, *) {
         let viewController = GKGameCenterViewController(state: GKGameCenterViewControllerState.localPlayerFriendsList)
         viewController.gameCenterDelegate = self
         self.viewController?.show(viewController)
@@ -79,10 +82,15 @@ class Friends: BaseGamesServices {
 
   func viewPlayerProfile(playerID: String, result: @escaping FlutterResult) {
     if (GKLocalPlayer.local.gamePlayerID == playerID) {
-        let viewController = GKGameCenterViewController(state: GKGameCenterViewControllerState.localPlayerProfile)
-        viewController.gameCenterDelegate = self
-        self.viewController?.show(viewController)
+        if #available(iOS 18.0, macOS 15.0, *) {
+            GKAccessPoint.shared.trigger(state: .localPlayerProfile, handler: {})
+        } else {
+            let viewController = GKGameCenterViewController(state: GKGameCenterViewControllerState.localPlayerProfile)
+            viewController.gameCenterDelegate = self
+            self.viewController?.show(viewController)
+        }
         result(Messages.success)
+        return
     }
 
     if #available(iOS 18.0, macOS 15.0, *) {
@@ -91,9 +99,7 @@ class Friends: BaseGamesServices {
                 result(PluginError.failedToLoadPlayer.flutterError())
                 return
             }
-            let viewController = GKGameCenterViewController(player: player)
-            viewController.gameCenterDelegate = self
-            self.viewController?.show(viewController)
+            GKAccessPoint.shared.trigger(player: player, handler: {})
             result(Messages.success)
         })
     } else {
@@ -104,11 +110,19 @@ class Friends: BaseGamesServices {
   func sendFriendRequest(result: @escaping FlutterResult) {
     if #available(iOS 15.0, macOS 12.0, *) {
         do {
-            guard let viewController = self.viewController as? ViewController else {
+#if os(macOS)
+            guard let window = self.viewController?.view.window else {
+                result(PluginError.failedToSendFriendRequest.flutterError())
+                return
+            }
+            try GKLocalPlayer.local.presentFriendRequestCreator(from: window)
+#else
+            guard let viewController = self.viewController else {
                 result(PluginError.failedToSendFriendRequest.flutterError())
                 return
             }
             try GKLocalPlayer.local.presentFriendRequestCreator(from: viewController)
+#endif
             result(Messages.success)
         } catch {
             result(PluginError.failedToSendFriendRequest.flutterError())

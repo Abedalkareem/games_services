@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Add friends: `showFriendsList`, `friendsAccess`, `loadFriends`, `viewPlayerProfile`, `searchForPlayer` (Android) and `sendFriendRequest` (iOS/macOS). (#216)
 - Return stable, actionable error codes when loading leaderboard scores.
 - Add `ignoreImages` to `signIn` to skip loading the player's icon image for player events. (#253)
 - Android: encode loaded images off the main thread. (#253)
