@@ -1,7 +1,7 @@
-## Unreleased
+## 5.4.0
 
 - Add the friends operations: `showFriendsList`, `friendsAccess`, `loadFriends`, `viewPlayerProfile`, `searchForPlayer` and `sendFriendRequest`. (#216)
-- Expose stable error-code constants for loading leaderboard scores.
+- Expose stable error-code constants for loading leaderboard scores (`LeaderboardScoresErrorCode`). (#244)
 - Add `ignoreImages` to `signIn`, also sent as the player stream's listen arguments. (#253)
 - Add `ignoreImages` to `loadLeaderboardScores`. (#246)
 

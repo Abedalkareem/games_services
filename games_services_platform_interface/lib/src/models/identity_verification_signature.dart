@@ -27,9 +27,9 @@ class IdentityVerificationSignature {
       );
 
   Map<String, dynamic> toJson() => {
-        "publicKeyURL": publicKeyURL,
-        "signature": signature,
-        "salt": salt,
-        "timestamp": timestamp,
-      };
+    "publicKeyURL": publicKeyURL,
+    "signature": signature,
+    "salt": salt,
+    "timestamp": timestamp,
+  };
 }

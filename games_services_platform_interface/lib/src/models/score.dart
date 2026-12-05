@@ -9,9 +9,10 @@ class Score {
   String? get leaderboardID =>
       Device.isPlatformAndroid ? androidLeaderboardID : iOSLeaderboardID;
 
-  Score(
-      {this.iOSLeaderboardID,
-      this.androidLeaderboardID,
-      this.value,
-      this.token});
+  Score({
+    this.iOSLeaderboardID,
+    this.androidLeaderboardID,
+    this.value,
+    this.token,
+  });
 }

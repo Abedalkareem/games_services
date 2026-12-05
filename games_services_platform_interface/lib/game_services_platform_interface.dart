@@ -87,8 +87,7 @@ abstract class GamesServicesPlatform extends PlatformInterface {
   Future<String?> loadAchievements({
     bool forceRefresh = false,
     bool ignoreImages = false,
-  }) =>
-      throw UnimplementedError(_unimplementedMessage);
+  }) => throw UnimplementedError(_unimplementedMessage);
 
   /// Reset achievements.
   Future<String?> resetAchievements() =>
@@ -119,8 +118,7 @@ abstract class GamesServicesPlatform extends PlatformInterface {
     String androidLeaderboardID = "",
     required PlayerScope scope,
     required TimeScope timeScope,
-  }) =>
-      throw UnimplementedError(_unimplementedMessage);
+  }) => throw UnimplementedError(_unimplementedMessage);
 
   /// Load the previous occurrence of the player's score from a leaderboard.
   /// Returns the score data that precedes the player's current best score.
@@ -131,15 +129,13 @@ abstract class GamesServicesPlatform extends PlatformInterface {
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
     required TimeScope timeScope,
-  }) =>
-      throw UnimplementedError(_unimplementedMessage);
+  }) => throw UnimplementedError(_unimplementedMessage);
 
   /// Get the current player's score for a specific leaderboard.
   Future<int?> getPlayerScore({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
-  }) =>
-      throw UnimplementedError(_unimplementedMessage);
+  }) => throw UnimplementedError(_unimplementedMessage);
 
   /// Sign the user into Game Center or Google Play Games. This must be called before
   /// taking any action (such as submitting a score or unlocking an achievement).
@@ -242,8 +238,7 @@ abstract class GamesServicesPlatform extends PlatformInterface {
   Future<String?> loadFriends({
     required int pageSize,
     bool forceRefresh = false,
-  }) =>
-      throw UnimplementedError(_unimplementedMessage);
+  }) => throw UnimplementedError(_unimplementedMessage);
 
   /// View a player's profile.
   ///
@@ -256,8 +251,7 @@ abstract class GamesServicesPlatform extends PlatformInterface {
     required String playerID,
     String? playerInGameName,
     String? localInGameName,
-  }) =>
-      throw UnimplementedError(_unimplementedMessage);
+  }) => throw UnimplementedError(_unimplementedMessage);
 
   /// Launch a player search UI. Only available on Android. Throws an
   /// [UnimplementedError] on other platforms.

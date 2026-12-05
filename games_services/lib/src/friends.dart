@@ -29,12 +29,15 @@ abstract class Friends {
     int pageSize = 25,
     bool forceRefresh = false,
   }) async {
-    final response = await GamesServicesPlatform.instance
-        .loadFriends(pageSize: pageSize, forceRefresh: forceRefresh);
+    final response = await GamesServicesPlatform.instance.loadFriends(
+      pageSize: pageSize,
+      forceRefresh: forceRefresh,
+    );
     if (response != null) {
       Iterable items = json.decode(response) as List;
       return List<PlayerData>.from(
-          items.map((model) => PlayerData.fromJson(model)));
+        items.map((model) => PlayerData.fromJson(model)),
+      );
     }
     return null;
   }
@@ -52,11 +55,11 @@ abstract class Friends {
     required String playerID,
     String? playerInGameName,
     String? localInGameName,
-  }) =>
-      GamesServicesPlatform.instance.viewPlayerProfile(
-          playerID: playerID,
-          playerInGameName: playerInGameName,
-          localInGameName: localInGameName);
+  }) => GamesServicesPlatform.instance.viewPlayerProfile(
+    playerID: playerID,
+    playerInGameName: playerInGameName,
+    localInGameName: localInGameName,
+  );
 
   /// Launch a player search UI. Only available on Android. Throws an
   /// [UnimplementedError] on other platforms.

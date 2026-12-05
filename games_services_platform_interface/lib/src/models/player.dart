@@ -27,13 +27,13 @@ class PlayerData {
   });
 
   factory PlayerData.fromJson(Map<String, dynamic> json) => PlayerData(
-        playerID: json["playerID"],
-        displayName: json["displayName"],
-        iconImage: (json["iconImage"] as String?)?.replaceAll("\n", ""),
-        teamPlayerID: json["teamPlayerID"],
-        isUnderage: json["isUnderage"],
-        isMultiplayerGamingRestricted: json["isMultiplayerGamingRestricted"],
-        isPersonalizedCommunicationRestricted:
-            json["isPersonalizedCommunicationRestricted"],
-      );
+    playerID: json["playerID"],
+    displayName: json["displayName"],
+    iconImage: (json["iconImage"] as String?)?.replaceAll("\n", ""),
+    teamPlayerID: json["teamPlayerID"],
+    isUnderage: json["isUnderage"],
+    isMultiplayerGamingRestricted: json["isMultiplayerGamingRestricted"],
+    isPersonalizedCommunicationRestricted:
+        json["isPersonalizedCommunicationRestricted"],
+  );
 }
