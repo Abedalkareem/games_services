@@ -39,7 +39,13 @@ TTG - Through The Galaxies 🚀 casual game . [Android](https://play.google.com/
 
 ## Documentation
 
-Check the docs folder for documentation and how to use the plugin.  
+- [Authentication](https://github.com/Abedalkareem/games_services/blob/develop/docs/auth.md): setup, sign-in and auth codes
+- [Leaderboard and achievements](https://github.com/Abedalkareem/games_services/blob/develop/docs/leaderboard_and_achievements.md)
+- [Player](https://github.com/Abedalkareem/games_services/blob/develop/docs/player.md)
+- [Save/Load game](https://github.com/Abedalkareem/games_services/blob/develop/docs/save_load_game.md)
+- [Friends](https://github.com/Abedalkareem/games_services/blob/develop/docs/friends.md)
+
+Supports Android, iOS 14.0+ and macOS 11.0+.
 
 ## Installing  
 

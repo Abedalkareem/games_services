@@ -1,5 +1,32 @@
 # Authentication
 
+## Setup
+
+### iOS/macOS
+
+- Requires iOS 14.0+ or macOS 11.0+.
+- In Xcode, select Runner, open `Signing & Capabilities` and add the `Game Center` capability.
+- Set up your game, leaderboards and achievements in App Store Connect.
+
+### Android
+
+- Set up Play Games Services for your game in the Google Play Console and create your leaderboards and achievements.
+- Add your Play Games Services project ID to `android/app/src/main/AndroidManifest.xml`, inside the `<application>` tag:
+
+```xml
+<meta-data
+    android:name="com.google.android.gms.games.APP_ID"
+    android:value="@string/game_services_project_id" />
+```
+
+- Add the ID to `android/app/src/main/res/values/strings.xml` (the Play Console shows it under Play Games Services → Configuration):
+
+```xml
+<resources>
+    <string name="game_services_project_id" translatable="false">YOUR_PROJECT_ID</string>
+</resources>
+```
+
 ## Listen for Auth Changes
 
 Subscribe to the `player` stream to listen for auth changes. The data will be `null` if the player is not authenticated. When authenticated, the data will be a `PlayerData` object containing all relevant player information.
@@ -40,10 +67,19 @@ final isSignedIn = await GameAuth.isSignedIn;
 
 ## Get Auth Code
 
-Retrieve a Google Play Games `server_auth_code` to be used by a backend, such as Firebase, to authenticate the user. `null` on other platforms.
+Retrieve a Google Play Games `server_auth_code` to be used by a backend, such as Firebase, to authenticate the user. `clientID` is the web client ID of your backend's OAuth client. Returns `null` on other platforms.
 
 ```dart
-final authCode = await GameAuth.getAuthCode(String clientID);
+final authCode = await GameAuth.getAuthCode('your_web_client_id');
+```
+
+Set `forceRefreshToken: true` to get a new refresh token when you exchange the code, for example if the backend lost the old one:
+
+```dart
+final authCode = await GameAuth.getAuthCode(
+  'your_web_client_id',
+  forceRefreshToken: true,
+);
 ```
 
 ## Fetch Identity Verification Signature (iOS and macOS)
@@ -95,7 +131,7 @@ Then, add the following to `MainActivity.kt` to initialize the Play Games SDK:
 
 ```kotlin
 import android.os.Bundle
-// imort the PlayGames SDK
+// import the PlayGames SDK
 import com.google.android.gms.games.PlayGamesSdk
 import io.flutter.embedding.android.FlutterActivity
 

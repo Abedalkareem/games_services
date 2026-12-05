@@ -1,4 +1,4 @@
-[![pub package](https://img.shields.io/pub/v/games_services.svg)](https://pub.dartlang.org/packages/games_services)
+[![pub package](https://img.shields.io/pub/v/games_services.svg)](https://pub.dev/packages/games_services)
 [![Telegram](https://img.shields.io/badge/chat-telegram-0088cc)](https://t.me/+NvUXzshmIg44N2M0)
 [![Youtube](https://img.shields.io/badge/subscribe-youtube-c4302b)](https://www.youtube.com/@AkDebuging)
 [![Twitter](https://img.shields.io/badge/follow-x-000000)](https://x.com/akdebuging)
@@ -38,7 +38,13 @@ TTG - Through The Galaxies 🚀 casual game . [Android](https://play.google.com/
 
 ## Documentation
 
-Check the docs folder for documentation and how to use the plugin.  
+- [Authentication](https://github.com/Abedalkareem/games_services/blob/develop/docs/auth.md): setup, sign-in and auth codes
+- [Leaderboard and achievements](https://github.com/Abedalkareem/games_services/blob/develop/docs/leaderboard_and_achievements.md)
+- [Player](https://github.com/Abedalkareem/games_services/blob/develop/docs/player.md)
+- [Save/Load game](https://github.com/Abedalkareem/games_services/blob/develop/docs/save_load_game.md)
+- [Friends](https://github.com/Abedalkareem/games_services/blob/develop/docs/friends.md)
+
+Supports Android, iOS 14.0+ and macOS 11.0+.
 
 ## Installing  
 
