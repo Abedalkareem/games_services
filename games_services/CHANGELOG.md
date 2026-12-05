@@ -1,6 +1,8 @@
 ## Unreleased
 
 - Return stable, actionable error codes when loading leaderboard scores.
+- Add `ignoreImages` to `signIn` to skip loading the player's icon image for player events. (#253)
+- Android: encode loaded images off the main thread. (#253)
 - Add `ignoreImages` to `Leaderboards.loadLeaderboardScores` to skip loading each entry's player image. (#246)
 
 ## 5.3.0

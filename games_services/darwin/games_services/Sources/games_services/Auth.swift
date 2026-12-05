@@ -18,10 +18,14 @@ class Auth: BaseGamesServices {
   private var eventSink: FlutterEventSink?
   private var result: FlutterResult?
   private var isHandlerSet = false
+  // When true, player events carry no icon image, so the photo is never
+  // loaded. Set by signIn and by the player stream's listen arguments.
+  private var ignoreImages = false
   
   // MARK: - Public Methods
   
-  func authenticateUser(result: @escaping FlutterResult) {
+  func authenticateUser(ignoreImages: Bool, result: @escaping FlutterResult) {
+    self.ignoreImages = ignoreImages
     
     log("Please add the Game Center capability to your project. If you already have done that please ignore this message.")
     
@@ -150,18 +154,16 @@ class Auth: BaseGamesServices {
     if #available(iOS 14.0, *) {
       player.isPersonalizedCommunicationRestricted = self.currentPlayer.isPersonalizedCommunicationRestricted
     }
+    if ignoreImages {
+      sendPlayerEvent(player, shouldUpdateResults: shouldUpdateResults)
+      return
+    }
     self.currentPlayer.loadPhoto(
       for: GKPlayer.PhotoSize.small,
       withCompletionHandler: { [weak self] image, error in
         guard let self else { return }
         guard error == nil else {
-          if let data = try? JSONEncoder().encode(player) {
-            self.eventSink?(String(data: data, encoding: String.Encoding.utf8))
-          }
-          if shouldUpdateResults {
-            self.result?(Messages.authenticatedSuccessfully)
-            self.result = nil
-          }
+          self.sendPlayerEvent(player, shouldUpdateResults: shouldUpdateResults)
           return
         }
 #if os(macOS)
@@ -170,15 +172,19 @@ class Auth: BaseGamesServices {
         let imageData = image?.pngData()
 #endif
         player.iconImage = imageData?.base64EncodedString()
-        if let data = try? JSONEncoder().encode(player) {
-          self.eventSink?(String(data: data, encoding: String.Encoding.utf8))
-        }
-        if shouldUpdateResults {
-          self.result?(Messages.authenticatedSuccessfully)
-          self.result = nil
-        }
+        self.sendPlayerEvent(player, shouldUpdateResults: shouldUpdateResults)
       }
     )
+  }
+  
+  private func sendPlayerEvent(_ player: PlayerData, shouldUpdateResults: Bool) {
+    if let data = try? JSONEncoder().encode(player) {
+      eventSink?(String(data: data, encoding: String.Encoding.utf8))
+    }
+    if shouldUpdateResults {
+      result?(Messages.authenticatedSuccessfully)
+      result = nil
+    }
   }
 }
 
@@ -188,6 +194,9 @@ extension Auth: FlutterStreamHandler {
   
   func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
     eventSink = events
+    if let ignoreImages = (arguments as? [String: Any])?["ignoreImages"] as? Bool {
+      self.ignoreImages = ignoreImages
+    }
     guard isAuthenticated else {
       events(nil)
       return nil

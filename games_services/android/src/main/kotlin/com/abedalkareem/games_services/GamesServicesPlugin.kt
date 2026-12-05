@@ -102,7 +102,8 @@ class GamesServicesPlugin : FlutterPlugin,
     }
     when (method) {
       Method.SignIn -> {
-        auth?.signIn(result)
+        val ignoreImages = call.argument<Boolean>("ignoreImages") ?: false
+        auth?.signIn(ignoreImages, result)
       }
 
       Method.GetAuthCode -> {
