@@ -101,7 +101,8 @@ abstract class Player {
   static Future<String?> viewProfile() async {
     final player = await _currentPlayer;
     if (player == null) throw _notAuthenticatedError;
-    return GamesServicesPlatform.instance
-        .viewPlayerProfile(playerID: player.playerID ?? '');
+    return GamesServicesPlatform.instance.viewPlayerProfile(
+      playerID: player.playerID ?? '',
+    );
   }
 }

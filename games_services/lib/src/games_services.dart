@@ -242,8 +242,7 @@ class GamesServices {
   static Future<List<PlayerData>?> loadFriends({
     required int maxResults,
     bool forceRefresh = false,
-  }) =>
-      Friends.loadFriends(pageSize: maxResults, forceRefresh: forceRefresh);
+  }) => Friends.loadFriends(pageSize: maxResults, forceRefresh: forceRefresh);
 
   /// View a player's profile. Passing in the current player's ID will display
   /// their profile.
@@ -253,14 +252,15 @@ class GamesServices {
   /// `playerInGameName` and `localInGameName` will be presented on this screen to
   /// allow in game nicknames to carry over to Google Play Games, and any friend
   /// request sent from this view will include the `localInGameName`.
-  static Future<String?> viewPlayerProfile(
-          {required String playerID,
-          String? playerInGameName,
-          String? localInGameName}) =>
-      Friends.viewPlayerProfile(
-          playerID: playerID,
-          playerInGameName: playerInGameName,
-          localInGameName: localInGameName);
+  static Future<String?> viewPlayerProfile({
+    required String playerID,
+    String? playerInGameName,
+    String? localInGameName,
+  }) => Friends.viewPlayerProfile(
+    playerID: playerID,
+    playerInGameName: playerInGameName,
+    localInGameName: localInGameName,
+  );
 
   /// Launch a player search UI. Only available on Android. Throws an
   /// [UnimplementedError] on other platforms.

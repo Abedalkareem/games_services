@@ -1,3 +1,6 @@
 enum AccessPointLocation {
-  topLeading, topTrailing, bottomLeading, bottomTrailing
+  topLeading,
+  topTrailing,
+  bottomLeading,
+  bottomTrailing,
 }

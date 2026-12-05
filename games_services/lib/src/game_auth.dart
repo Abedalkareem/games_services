@@ -25,22 +25,28 @@ abstract class GameAuth {
     // resuses player stream to reduce code and platform channel communciation
     final completer = Completer<bool>();
     StreamSubscription? sub;
-    sub = player.listen((data) {
-      completer.complete(data != null);
-      sub?.cancel();
-    }, onError: (_) {
-      completer.complete(false);
-      sub?.cancel();
-    });
+    sub = player.listen(
+      (data) {
+        completer.complete(data != null);
+        sub?.cancel();
+      },
+      onError: (_) {
+        completer.complete(false);
+        sub?.cancel();
+      },
+    );
     return completer.future;
   }
 
   /// Retrieve a Google Play Games `server_auth_code` to be used by a backend,
   /// such as Firebase, to authenticate the user. `null` on other platforms.
-  static Future<String?> getAuthCode(String clientID,
-          {bool forceRefreshToken = false}) =>
-      GamesServicesPlatform.instance
-          .getAuthCode(clientID, forceRefreshToken: forceRefreshToken);
+  static Future<String?> getAuthCode(
+    String clientID, {
+    bool forceRefreshToken = false,
+  }) => GamesServicesPlatform.instance.getAuthCode(
+    clientID,
+    forceRefreshToken: forceRefreshToken,
+  );
 
   /// Fetch identity verification signature from Game Center (iOS and MacOS).
   /// Returns identity verification data including:
@@ -51,6 +57,6 @@ abstract class GameAuth {
   ///
   /// Only available on (iOS and MacOS), returns `null` on other platforms or versions.
   static Future<IdentityVerificationSignature?>
-      fetchIdentityVerificationSignature() =>
-          GamesServicesPlatform.instance.fetchIdentityVerificationSignature();
+  fetchIdentityVerificationSignature() =>
+      GamesServicesPlatform.instance.fetchIdentityVerificationSignature();
 }

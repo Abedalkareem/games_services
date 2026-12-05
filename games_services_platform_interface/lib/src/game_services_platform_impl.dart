@@ -352,22 +352,21 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   Future<String?> loadFriends({
     required int pageSize,
     bool forceRefresh = false,
-  }) =>
-      _methodChannel.invokeMethod("loadFriends", {
-        "pageSize": pageSize,
-        "forceRefresh": forceRefresh,
-      });
+  }) => _methodChannel.invokeMethod("loadFriends", {
+    "pageSize": pageSize,
+    "forceRefresh": forceRefresh,
+  });
 
   @override
-  Future<String?> viewPlayerProfile(
-          {required String playerID,
-          String? playerInGameName,
-          String? localInGameName}) =>
-      _methodChannel.invokeMethod("viewPlayerProfile", {
-        "playerID": playerID,
-        "playerInGameName": playerInGameName,
-        "localInGameName": localInGameName
-      });
+  Future<String?> viewPlayerProfile({
+    required String playerID,
+    String? playerInGameName,
+    String? localInGameName,
+  }) => _methodChannel.invokeMethod("viewPlayerProfile", {
+    "playerID": playerID,
+    "playerInGameName": playerInGameName,
+    "localInGameName": localInGameName,
+  });
 
   @override
   Future<PlayerData?> searchForPlayer() async {
