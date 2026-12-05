@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Expose stable error-code constants for loading leaderboard scores.
 - Add `ignoreImages` to `signIn`, also sent as the player stream's listen arguments. (#253)
 - Add `ignoreImages` to `loadLeaderboardScores`. (#246)
 

@@ -120,6 +120,9 @@ class GamesServices {
   /// `scoreHolder.iconImage` is null. The images are loaded one entry at a
   /// time before the call returns, so skipping them makes larger pages much
   /// faster.
+  ///
+  /// A failed request throws a `PlatformException`. Its code is one of the
+  /// constants in [LeaderboardScoresErrorCode].
   static Future<List<LeaderboardScoreData>?> loadLeaderboardScores({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
