@@ -18,7 +18,7 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
       onListen: () {
         // subscribe to the platform event channel when first listener is added
         _sub ??= _playerChannel
-            .receiveBroadcastStream()
+            .receiveBroadcastStream({"ignoreImages": _ignoreImages})
             .map(
               (json) =>
                   json == null ? null : PlayerData.fromJson(jsonDecode(json)),
@@ -66,6 +66,10 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   // cache player data to send when a new listener is added while
   // one or more listeners are already attached
   PlayerData? _player;
+
+  // set by signIn; sent when subscribing to the player event channel so the
+  // platform skips the icon image for every player event, not only sign-in's
+  var _ignoreImages = false;
 
   @override
   Stream<PlayerData?> get player => _streamView;
@@ -227,8 +231,11 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   }
 
   @override
-  Future<String?> signIn() async {
-    return await _methodChannel.invokeMethod("signIn");
+  Future<String?> signIn({bool ignoreImages = false}) async {
+    _ignoreImages = ignoreImages;
+    return await _methodChannel.invokeMethod("signIn", {
+      "ignoreImages": ignoreImages,
+    });
   }
 
   @override

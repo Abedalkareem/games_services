@@ -146,7 +146,9 @@ abstract class GamesServicesPlatform extends PlatformInterface {
 
   /// Sign the user into Game Center or Google Play Games. This must be called before
   /// taking any action (such as submitting a score or unlocking an achievement).
-  Future<String?> signIn() async {
+  ///
+  /// When [ignoreImages] is true, player events carry no icon image.
+  Future<String?> signIn({bool ignoreImages = false}) async {
     throw UnimplementedError("not implemented.");
   }
 

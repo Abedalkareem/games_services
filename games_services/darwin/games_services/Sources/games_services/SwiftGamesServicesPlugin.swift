@@ -25,7 +25,8 @@ public class SwiftGamesServicesPlugin: NSObject, FlutterPlugin {
     let arguments = call.arguments as? [String: Any]
     switch method {
     case .signIn:
-      auth.authenticateUser(result: result)
+      let ignoreImages = (arguments?["ignoreImages"] as? Bool) ?? false
+      auth.authenticateUser(ignoreImages: ignoreImages, result: result)
     case .loadAchievements:
       let ignoreImages = (arguments?["ignoreImages"] as? Bool) ?? false
       achievements.loadAchievements(ignoreImages: ignoreImages, result: result)
