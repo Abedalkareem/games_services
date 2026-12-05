@@ -77,6 +77,14 @@ class GamesServices {
   static Future<String?> increment({required Achievement achievement}) =>
       Achievements.increment(achievement: achievement);
 
+  /// Set an incremental [achievement] to at least its configured number of
+  /// [Achievement.steps].
+  ///
+  /// Existing progress is never reduced. The step count must be greater than
+  /// zero. This operation is only available on Android.
+  static Future<String?> setSteps({required Achievement achievement}) =>
+      Achievements.setSteps(achievement: achievement);
+
   /// Open the device's default leaderboards screen. If a leaderboard ID is provided,
 
   /// it will display the specific leaderboard, otherwise it will show the list of all leaderboards.
@@ -101,6 +109,11 @@ class GamesServices {
   /// The `forceRefresh` argument will invalidate the cache on Android, fetching
   /// the latest results. It has no affect on iOS.
   ///
+  /// The `ignoreImages` argument skips loading each entry's player image, so
+  /// `scoreHolder.iconImage` is null. The images are loaded one entry at a
+  /// time before the call returns, so skipping them makes larger pages much
+  /// faster.
+  ///
   /// A failed request throws a `PlatformException`. Its code is one of the
   /// constants in [LeaderboardScoresErrorCode].
   static Future<List<LeaderboardScoreData>?> loadLeaderboardScores({
@@ -110,6 +123,7 @@ class GamesServices {
     required PlayerScope scope,
     required TimeScope timeScope,
     bool forceRefresh = false,
+    bool ignoreImages = false,
     required int maxResults,
   }) => Leaderboards.loadLeaderboardScores(
     iOSLeaderboardID: iOSLeaderboardID,
@@ -119,6 +133,7 @@ class GamesServices {
     timeScope: timeScope,
     maxResults: maxResults,
     forceRefresh: forceRefresh,
+    ignoreImages: ignoreImages,
   );
 
   /// Submit a [score] to specific leaderboard.

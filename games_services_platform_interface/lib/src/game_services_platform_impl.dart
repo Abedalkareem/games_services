@@ -19,34 +19,52 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
         // subscribe to the platform event channel when first listener is added
         _sub ??= _playerChannel
             .receiveBroadcastStream()
-            .map((json) =>
-                json == null ? null : PlayerData.fromJson(jsonDecode(json)))
-            .listen((player) {
+            .map(
+              (json) =>
+                  json == null ? null : PlayerData.fromJson(jsonDecode(json)),
+            )
+            .listen(
+              (player) {
                 _player = player;
                 _streamController.add(_player);
-        }, onError: (error) {
+
+                // allow cached player to be used until subscription is canceled
+                _isInitialized = true;
+              },
+              onError: (error) {
                 _player = null;
                 _streamController.add(_player);
-        });
+                _isInitialized = true;
+              },
+            );
       },
       onCancel: () {
+        // prevent cached player from being used on next listen
+        _isInitialized = false;
+
         // cancel sub to platform event channel when last listener removed
         // new listeners added after this will recreate the subscription
         _sub?.cancel();
         _sub = null;
       },
     );
-    _streamView = _PlayerStreamView(
-      _streamController.stream.distinct(),
-      () => _streamController.add(_player),
-    );
+    _streamView = _PlayerStreamView(_streamController.stream.distinct(), () {
+      // use cached PlayerData if StreamSubscription already exists
+      if (_isInitialized) _streamController.add(_player);
+    });
   }
 
   late final StreamController<PlayerData?> _streamController;
   late final _PlayerStreamView _streamView;
   StreamSubscription<PlayerData?>? _sub;
 
-  // cache player data to send when a new listener is added
+  // controls rather the cached PlayerData can be used or
+  // if new data must be retrieved first, depending on if a
+  // StreamSubscription already exists
+  var _isInitialized = false;
+
+  // cache player data to send when a new listener is added while
+  // one or more listeners are already attached
   PlayerData? _player;
 
   @override
@@ -74,6 +92,33 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   Future<String?> increment({required Achievement achievement}) async {
     return await _methodChannel.invokeMethod("increment", {
       "achievementID": achievement.id,
+      "steps": achievement.steps,
+    });
+  }
+
+  @override
+  Future<String?> setSteps({required Achievement achievement}) async {
+    if (!Device.isPlatformAndroid) {
+      throw UnsupportedError(
+        "Setting achievement steps is only supported on Android.",
+      );
+    }
+    if (achievement.androidID.trim().isEmpty) {
+      throw ArgumentError.value(
+        achievement.androidID,
+        "achievement.androidID",
+        "The achievement ID must not be empty.",
+      );
+    }
+    if (achievement.steps <= 0) {
+      throw ArgumentError.value(
+        achievement.steps,
+        "achievement.steps",
+        "The number of steps must be greater than zero.",
+      );
+    }
+    return await _methodChannel.invokeMethod("setSteps", {
+      "achievementID": achievement.androidID,
       "steps": achievement.steps,
     });
   }
@@ -124,6 +169,7 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
     String androidLeaderboardID = "",
     bool playerCentered = false,
     bool forceRefresh = false,
+    bool ignoreImages = false,
   }) async {
     return await _methodChannel.invokeMethod("loadLeaderboardScores", {
       "leaderboardID": Device.isPlatformAndroid
@@ -134,6 +180,7 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
       "span": timeScope.value,
       "maxResults": maxResults,
       "forceRefresh": forceRefresh,
+      "ignoreImages": ignoreImages,
     });
   }
 

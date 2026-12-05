@@ -132,6 +132,12 @@ class GamesServicesPlugin : FlutterPlugin,
         achievements?.increment(achievementID, steps, result)
       }
 
+      Method.SetSteps -> {
+        val achievementID = call.argument<String>("achievementID") ?: ""
+        val steps = call.argument<Int>("steps") ?: 0
+        achievements?.setSteps(achievementID, steps, result)
+      }
+
       Method.ShowLeaderboards -> {
         val leaderboardID = call.argument<String>("leaderboardID") ?: ""
         val span = call.argument<Int>("span") ?: 2
@@ -146,6 +152,7 @@ class GamesServicesPlugin : FlutterPlugin,
         val leaderboardCollection = call.argument<Int>("leaderboardCollection") ?: 0
         val maxResults = call.argument<Int>("maxResults") ?: 0
         val forceRefresh = call.argument<Boolean>("forceRefresh") ?: false
+        val ignoreImages = call.argument<Boolean>("ignoreImages") ?: false
         leaderboards?.loadLeaderboardScores(
           activity,
           leaderboardID,
@@ -154,6 +161,7 @@ class GamesServicesPlugin : FlutterPlugin,
           leaderboardCollection,
           maxResults,
           forceRefresh,
+          ignoreImages,
           result
         )
       }

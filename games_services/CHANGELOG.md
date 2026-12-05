@@ -1,6 +1,14 @@
 ## Unreleased
 
 - Return stable, actionable error codes when loading leaderboard scores.
+- Add `ignoreImages` to `Leaderboards.loadLeaderboardScores` to skip loading each entry's player image. (#246)
+
+## 5.3.0
+
+- Add Android support for setting an incremental achievement's absolute step progress via `Achievements.setSteps`. (#245)
+- Add a distinct `sign_in_unavailable` error code on iOS/macOS when the sign-in UI won't present. (#237)
+- Migrate `showAchievements` and `showLeaderboards` to `GKAccessPoint.trigger` on supported iOS/macOS versions (fixes the non-functional `GKGameCenterViewController` on iOS/macOS 26+). (#243)
+- Fix legacy Auth/Player methods returning stale cached `PlayerData`. (#242)
 
 ## 5.1.0
 

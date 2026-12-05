@@ -1,6 +1,12 @@
 ## Unreleased
 
 - Expose stable error-code constants for loading leaderboard scores.
+- Add `ignoreImages` to `loadLeaderboardScores`. (#246)
+
+## 5.3.0
+
+- Add the Android-only `setSteps` achievement operation. (#245)
+- Fix legacy Auth/Player methods returning stale cached `PlayerData`. (#242)
 
 ## 5.1.0
 
