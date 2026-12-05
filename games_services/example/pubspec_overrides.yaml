@@ -1,0 +1,4 @@
+# Use the packages from this repository, not pub.dev.
+dependency_overrides:
+  games_services_platform_interface:
+    path: ../../games_services_platform_interface

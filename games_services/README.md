@@ -1,4 +1,4 @@
-[![pub package](https://img.shields.io/pub/v/scale.svg)](https://pub.dartlang.org/packages/scale)
+[![pub package](https://img.shields.io/pub/v/games_services.svg)](https://pub.dev/packages/games_services)
 [![Telegram](https://img.shields.io/badge/chat-telegram-0088cc)](https://t.me/+NvUXzshmIg44N2M0)
 [![Youtube](https://img.shields.io/badge/subscribe-youtube-c4302b)](https://www.youtube.com/@AkDebuging)
 [![Twitter](https://img.shields.io/badge/follow-x-000000)](https://x.com/akdebuging)
