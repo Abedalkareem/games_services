@@ -27,7 +27,14 @@ class GamesServices {
 
   /// Sign the user into Game Center or Google Play Games. This must be called before
   /// taking any action (such as submitting a score or unlocking an achievement).
-  static Future<String?> signIn() => GameAuth.signIn();
+  ///
+  /// The `ignoreImages` argument skips loading the player's icon image, so
+  /// `PlayerData.iconImage` and `getPlayerIconImage()` are null. The image is
+  /// otherwise loaded and encoded on every sign-in and for each new `player`
+  /// stream subscription (including `isSignedIn`). The setting is kept until
+  /// the next `signIn` call. `getPlayerHiResImage()` is not affected.
+  static Future<String?> signIn({bool ignoreImages = false}) =>
+      GameAuth.signIn(ignoreImages: ignoreImages);
 
   /// Check to see if the user is currently signed into Game Center or Google Play Games.
   static Future<bool> get isSignedIn => GameAuth.isSignedIn;
@@ -48,9 +55,10 @@ class GamesServices {
   static Future<List<AchievementItemData>?> loadAchievements({
     bool forceRefresh = false,
     bool ignoreImages = false,
-  }) =>
-      Achievements.loadAchievements(
-          forceRefresh: forceRefresh, ignoreImages: ignoreImages);
+  }) => Achievements.loadAchievements(
+    forceRefresh: forceRefresh,
+    ignoreImages: ignoreImages,
+  );
 
   /// It will reset the achievements.
   static Future<String?> resetAchievements() =>
@@ -75,21 +83,45 @@ class GamesServices {
   static Future<String?> increment({required Achievement achievement}) =>
       Achievements.increment(achievement: achievement);
 
+  /// Set an incremental [achievement] to at least its configured number of
+  /// [Achievement.steps].
+  ///
+  /// Existing progress is never reduced. The step count must be greater than
+  /// zero. This operation is only available on Android.
+  static Future<String?> setSteps({required Achievement achievement}) =>
+      Achievements.setSteps(achievement: achievement);
+
   /// Open the device's default leaderboards screen. If a leaderboard ID is provided,
+
   /// it will display the specific leaderboard, otherwise it will show the list of all leaderboards.
+  ///
+  /// The `timeScope` parameter allows you to specify the time range for the leaderboard scores,
+  /// only supported on Android. It has no effect on iOS.
   static Future<String?> showLeaderboards({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
-  }) =>
-      Leaderboards.showLeaderboards(
-          iOSLeaderboardID: iOSLeaderboardID,
-          androidLeaderboardID: androidLeaderboardID);
+    TimeScope timeScope = TimeScope.allTime,
+    PlayerScope playerScope = PlayerScope.global,
+  }) => Leaderboards.showLeaderboards(
+    iOSLeaderboardID: iOSLeaderboardID,
+    androidLeaderboardID: androidLeaderboardID,
+    timeScope: timeScope,
+    playerScope: playerScope,
+  );
 
   /// Get leaderboard scores as a list. Use this to build a custom UI.
   /// To show the device's default leaderboards screen use [showLeaderboards].
   ///
   /// The `forceRefresh` argument will invalidate the cache on Android, fetching
   /// the latest results. It has no affect on iOS.
+  ///
+  /// The `ignoreImages` argument skips loading each entry's player image, so
+  /// `scoreHolder.iconImage` is null. The images are loaded one entry at a
+  /// time before the call returns, so skipping them makes larger pages much
+  /// faster.
+  ///
+  /// A failed request throws a `PlatformException`. Its code is one of the
+  /// constants in [LeaderboardScoresErrorCode].
   static Future<List<LeaderboardScoreData>?> loadLeaderboardScores({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
@@ -97,16 +129,18 @@ class GamesServices {
     required PlayerScope scope,
     required TimeScope timeScope,
     bool forceRefresh = false,
+    bool ignoreImages = false,
     required int maxResults,
-  }) =>
-      Leaderboards.loadLeaderboardScores(
-          iOSLeaderboardID: iOSLeaderboardID,
-          androidLeaderboardID: androidLeaderboardID,
-          playerCentered: playerCentered,
-          scope: scope,
-          timeScope: timeScope,
-          maxResults: maxResults,
-          forceRefresh: forceRefresh);
+  }) => Leaderboards.loadLeaderboardScores(
+    iOSLeaderboardID: iOSLeaderboardID,
+    androidLeaderboardID: androidLeaderboardID,
+    playerCentered: playerCentered,
+    scope: scope,
+    timeScope: timeScope,
+    maxResults: maxResults,
+    forceRefresh: forceRefresh,
+    ignoreImages: ignoreImages,
+  );
 
   /// Submit a [score] to specific leaderboard.
   /// [Score] takes three parameters:
@@ -124,10 +158,10 @@ class GamesServices {
   static Future<int?> getPlayerScore({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
-  }) =>
-      Player.getPlayerScore(
-          iOSLeaderboardID: iOSLeaderboardID,
-          androidLeaderboardID: androidLeaderboardID);
+  }) => Player.getPlayerScore(
+    iOSLeaderboardID: iOSLeaderboardID,
+    androidLeaderboardID: androidLeaderboardID,
+  );
 
   /// Get the current player's name.
   /// On iOS/macOS the player's alias is provided.
@@ -148,20 +182,46 @@ class GamesServices {
 
   /// Save game with [data] and a unique [name].
   /// The [name] must be between 1 and 100 non-URL-reserved characters (a-z, A-Z, 0-9, or the symbols "-", ".", "_", or "~").
-  static Future<String?> saveGame(
-          {required String data, required String name}) =>
-      SaveGame.saveGame(data: data, name: name);
+  static Future<String?> saveGame({
+    required String data,
+    required String name,
+  }) => SaveGame.saveGame(data: data, name: name);
 
   /// Load game with [name].
   static Future<String?> loadGame({required String name}) =>
       SaveGame.loadGame(name: name);
 
+  /// Open the device's default game selection screen. (Android only.)
+  ///
+  /// The `title` will be displayed at the top of the UI. If `maxResults` is
+  /// `null`, all game saves will be shown.
+  ///
+  /// If `allowNew` is `true` and the user chooses to create a new save, a
+  /// `NewSave` object will be returned. It can be modified to upload a new save
+  /// to the cloud when ready.
+  static Future<SavedGame?> showSavedGames({
+    required String title,
+    bool allowNew = true,
+    bool allowDelete = true,
+    int? maxResults,
+  }) => SaveGame.showSavedGames(
+    title: title,
+    allowNew: allowNew,
+    allowDelete: allowDelete,
+    maxResults: maxResults,
+  );
+
   /// Get all saved games.
   ///
   /// The `forceRefresh` argument will invalidate the cache on Android, fetching
   /// the latest results. It has no affect on iOS.
-  static Future<List<SavedGame>?> getSavedGames({bool forceRefresh = false}) =>
-      SaveGame.getSavedGames(forceRefresh: forceRefresh);
+  static Future<List<SavedGame>?> getSavedGames({
+    bool forceRefresh = false,
+    bool ignoreImages = false,
+  }) => SaveGame.getSavedGames(
+    forceRefresh: forceRefresh,
+    ignoreImages: ignoreImages,
+  );
 
   /// Delete game with [name].
   static Future<String?> deleteGame({required String name}) =>

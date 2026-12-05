@@ -58,6 +58,19 @@ final result = await Achievements.increment(
 );
 ```
 
+## Set steps (Android only)
+
+Set an incremental achievement to at least an absolute number of completed
+steps. Existing progress is never reduced, and the step count must be greater
+than zero.
+
+```dart
+final result = await Achievements.setSteps(
+  achievement: Achievement(androidID: 'android_id', steps: 50),
+);
+print(result);
+```
+
 ## Show leaderboards
 
 Display the device's default leaderboards screen. If a leaderboard ID is provided, it will display the specific leaderboard, otherwise it will show the list of all leaderboards.
@@ -85,6 +98,31 @@ final result = await Leaderboards.loadLeaderboardScores(
   maxResults: 10,
 );
 ```
+
+**Optional Parameters:**
+
+- `forceRefresh` (default: `false`): Forces a refresh from the server instead of using cached data (Android only).
+- `ignoreImages` (default: `false`): When set to `true`, skips loading each entry's player image, so `scoreHolder.iconImage` is `null`. The images are loaded one entry at a time before the call returns, so skipping them makes larger pages much faster. Useful when your UI draws its own avatars.
+
+**Example with parameters:**
+
+``` dart
+final result = await Leaderboards.loadLeaderboardScores(
+        iOSLeaderboardID: "ios_leaderboard_id",
+        androidLeaderboardID: "android_leaderboard_id",
+        scope: PlayerScope.global,
+        timeScope: TimeScope.allTime,
+        maxResults: 25,
+        ignoreImages: true); // Skip image loading for better performance
+```
+
+Loading scores throws a `PlatformException` when the native service cannot
+complete the request. Compare `error.code` with
+`LeaderboardScoresErrorCode.notAuthenticated`,
+`LeaderboardScoresErrorCode.friendsListAccessDenied` (Android),
+`LeaderboardScoresErrorCode.operationCanceled` (GameKit), or
+`LeaderboardScoresErrorCode.failedToLoad` instead of matching localized error
+messages.
 
 ## Load previous occurrence (iOS only)
 

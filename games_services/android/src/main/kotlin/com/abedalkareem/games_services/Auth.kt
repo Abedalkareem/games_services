@@ -41,10 +41,15 @@ class Auth(private var activityPluginBinding: ActivityPluginBinding) :
   private val gson = Gson()
   private var pendingOperation: PendingOperation? = null
   private var eventSink: EventChannel.EventSink? = null
+
+  // When true, player events carry no icon image, so the icon is never
+  // decoded. Set by signIn and by the player stream's listen arguments.
+  private var ignoreImages = false
   //endregion
 
   //region Public Methods
-  fun signIn(result: MethodChannel.Result) {
+  fun signIn(ignoreImages: Boolean, result: MethodChannel.Result) {
+    this.ignoreImages = ignoreImages
     val apiAvailability = GoogleApiAvailability.getInstance()
     val resultCode = apiAvailability.isGooglePlayServicesAvailable(activityPluginBinding.activity)
     if (resultCode != ConnectionResult.SUCCESS) {
@@ -64,6 +69,15 @@ class Auth(private var activityPluginBinding: ActivityPluginBinding) :
       it?.let { result ->
         if (result.isAuthenticated) {
           playersClient.currentPlayer.addOnSuccessListener { player ->
+            // player can be null due to project configuration issues
+            if (player == null) {
+              finishPendingOperationWithError(
+                PluginError.FailedToAuthenticate.errorCode(),
+                "Player is null. Please ensure that your project is configured correctly."
+              )
+              return@addOnSuccessListener
+            }
+
             var playerData = PlayerData(
               player.displayName,
               player.playerId,
@@ -74,7 +88,7 @@ class Auth(private var activityPluginBinding: ActivityPluginBinding) :
               finishPendingOperationWithSuccess()
             }
             CoroutineScope(Dispatchers.Main + handler).launch {
-              val image = player.iconImageUri?.let { value ->
+              val image = if (ignoreImages) null else player.iconImageUri?.let { value ->
                 AppImageLoader().loadImageFromUri(activityPluginBinding.activity, value)
               }
               playerData = playerData.copy(iconImage = image)
@@ -109,6 +123,10 @@ class Auth(private var activityPluginBinding: ActivityPluginBinding) :
 
   fun getPlayerProfileImage(result: MethodChannel.Result) {
     playersClient.currentPlayer.addOnSuccessListener { player ->
+      if (player == null) {
+        result.error(PluginError.FailedToGetPlayerProfileImage.errorCode(), "Player is null", null)
+        return@addOnSuccessListener
+      }
       val handler = CoroutineExceptionHandler { _, exception ->
         result.error(
           PluginError.FailedToGetPlayerProfileImage.errorCode(),
@@ -129,11 +147,17 @@ class Auth(private var activityPluginBinding: ActivityPluginBinding) :
   //region EventChannel.StreamHandler Methods
   override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
     eventSink = events
+    ((arguments as? Map<*, *>)?.get("ignoreImages") as? Boolean)?.let { ignoreImages = it }
     gamesSignInClient.isAuthenticated.addOnCompleteListener { isAuthenticatedTask: Task<AuthenticationResult> ->
       val isAuthenticated = isAuthenticatedTask.isSuccessful &&
               isAuthenticatedTask.result.isAuthenticated
       if (isAuthenticated) {
         playersClient.currentPlayer.addOnSuccessListener { player ->
+          // player can be null due to project configuration issues
+          if (player == null) {
+            events?.error(PluginError.FailedToAuthenticate.errorCode(), "Player is null. Please ensure that your project is configured correctly.", null)
+            return@addOnSuccessListener
+          }
           var playerData = PlayerData(
             player.displayName,
             player.playerId,
@@ -143,7 +167,7 @@ class Auth(private var activityPluginBinding: ActivityPluginBinding) :
             events?.success(gson.toJson(playerData) ?: "")
           }
           CoroutineScope(Dispatchers.Main + handler).launch {
-            val image = player.iconImageUri?.let {
+            val image = if (ignoreImages) null else player.iconImageUri?.let {
               AppImageLoader().loadImageFromUri(activityPluginBinding.activity, it)
             }
             playerData = playerData.copy(iconImage = image)

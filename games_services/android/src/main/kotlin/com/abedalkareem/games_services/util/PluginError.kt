@@ -2,11 +2,12 @@ package com.abedalkareem.games_services.util
 
 enum class PluginError {
   FailedToSendScore, FailedToGetScore, FailedToGetPlayerProfileImage, FailedToSendAchievement,
-  FailedToShowAchievements, FailedToIncrementAchievements, FailedToLoadAchievements,
+  FailedToShowAchievements, FailedToIncrementAchievements, FailedToSetAchievementSteps,
+  FailedToLoadAchievements,
   FailedToAuthenticate, FailedToGetAuthCode, NotAuthenticated, NotSupportedForThisOSVersion,
-  FailedToSaveGame, FailedToLoadGame, FailedToGetSavedGames, LeaderboardNotFound,
-  FailedToDeleteSavedGame, FailedToLoadLeaderboardScores, FailedToLoadFriends, FailedToLoadPlayer,
-  FailedToLaunchPlayerSearch
+  FailedToSaveGame, FailedToLoadGame, FailedToShowSavedGames, FailedToGetSavedGames, LeaderboardNotFound,
+  FailedToDeleteSavedGame, FailedToLoadLeaderboardScores, FriendsListAccessDenied, OperationCanceled,
+  FailedToLoadFriends, FailedToLoadPlayer, FailedToLaunchPlayerSearch
 }
 
 fun PluginError.errorCode(): String {
@@ -29,6 +30,10 @@ fun PluginError.errorCode(): String {
 
     PluginError.FailedToIncrementAchievements -> {
       return "failed_to_increment_achievements"
+    }
+
+    PluginError.FailedToSetAchievementSteps -> {
+      return "failed_to_set_achievement_steps"
     }
 
     PluginError.FailedToLoadAchievements -> {
@@ -71,6 +76,10 @@ fun PluginError.errorCode(): String {
       return "failed_to_load_game"
     }
 
+    PluginError.FailedToShowSavedGames -> {
+      return "failed_to_show_saved_games"
+    }
+
     PluginError.FailedToGetSavedGames -> {
       return "failed_to_get_saved_games"
     }
@@ -81,6 +90,14 @@ fun PluginError.errorCode(): String {
 
     PluginError.FailedToLoadLeaderboardScores -> {
       return "failed_to_load_leaderboard_scores"
+    }
+
+    PluginError.FriendsListAccessDenied -> {
+      return "friends_list_access_denied"
+    }
+
+    PluginError.OperationCanceled -> {
+      return "operation_canceled"
     }
 
     PluginError.FailedToLoadFriends -> {
@@ -119,6 +136,10 @@ fun PluginError.errorMessage(): String {
       return "Failed to increment achievements"
     }
 
+    PluginError.FailedToSetAchievementSteps -> {
+      return "Failed to set achievement steps"
+    }
+
     PluginError.FailedToLoadAchievements -> {
       return "Failed to get the achievements list"
     }
@@ -155,6 +176,10 @@ fun PluginError.errorMessage(): String {
       return "Failed to load game"
     }
 
+    PluginError.FailedToShowSavedGames -> {
+      return "Failed to show saved games"
+    }
+
     PluginError.FailedToGetSavedGames -> {
       return "Failed to get saved games"
     }
@@ -165,6 +190,14 @@ fun PluginError.errorMessage(): String {
 
     PluginError.FailedToLoadLeaderboardScores -> {
       return "Failed to load leaderboard scores"
+    }
+
+    PluginError.FriendsListAccessDenied -> {
+      return "Player declined friends list access"
+    }
+
+    PluginError.OperationCanceled -> {
+      return "The operation was canceled"
     }
 
     PluginError.FailedToLoadFriends -> {

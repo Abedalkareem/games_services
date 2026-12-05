@@ -7,10 +7,29 @@ import FlutterMacOS
 
 class Leaderboards: BaseGamesServices {
   
-  func showLeaderboardWith(identifier: String, result: @escaping FlutterResult) {
-    let viewController = GKGameCenterViewController(leaderboardID: identifier, playerScope: .global, timeScope: .allTime)
-    viewController.gameCenterDelegate = self
-    self.viewController?.show(viewController)
+  func showLeaderboardWith(identifier: String, span: Int, leaderboardCollection: Int, result: @escaping FlutterResult) {
+    let playerScope = GKLeaderboard.PlayerScope(rawValue: leaderboardCollection) ?? .global
+    let timeScope = GKLeaderboard.TimeScope(rawValue: span) ?? .allTime
+    if #available(iOS 18.0, macOS 15.0, *) {
+      if (identifier.isEmpty) {
+        GKAccessPoint.shared.trigger(state: .leaderboards, handler: {})
+      } else {
+        GKAccessPoint.shared.trigger(
+          leaderboardID: identifier,
+          playerScope: playerScope,
+          timeScope: timeScope,
+          handler: {}
+        )
+      }
+    } else {
+      let viewController = GKGameCenterViewController(
+        leaderboardID: identifier,
+        playerScope: playerScope,
+        timeScope: timeScope
+      )
+      viewController.gameCenterDelegate = self
+      self.viewController?.show(viewController)
+    }
     result(Messages.success)
   }
   
@@ -103,7 +122,7 @@ class Leaderboards: BaseGamesServices {
     }
   }
   
-  func loadLeaderboardScores(leaderboardID: String, playerCentered: Bool, span: Int, leaderboardCollection: Int, maxResults: Int, result: @escaping FlutterResult) {
+  func loadLeaderboardScores(leaderboardID: String, playerCentered: Bool, span: Int, leaderboardCollection: Int, maxResults: Int, ignoreImages: Bool, result: @escaping FlutterResult) {
     if #available(iOS 14.0, *) {
       Task {
         do {
@@ -130,12 +149,17 @@ class Leaderboards: BaseGamesServices {
                                                                  range: NSRange(location: startLocation, length: maxResults))
           var items = [LeaderboardScoreData]()
           for item in scores {
+            let scoreHolderIconImage: String?
+            if ignoreImages {
+              scoreHolderIconImage = nil
+            } else {
 #if os(macOS)
-            let imageData = try? await item.player.loadPhoto(for: .normal).tiffRepresentation
+              let imageData = try? await item.player.loadPhoto(for: .normal).tiffRepresentation
 #else
-            let imageData = try? await item.player.loadPhoto(for: .normal).pngData()
+              let imageData = try? await item.player.loadPhoto(for: .normal).pngData()
 #endif
-            let scoreHolderIconImage = imageData?.base64EncodedString()
+              scoreHolderIconImage = imageData?.base64EncodedString()
+            }
             items.append(LeaderboardScoreData(rank: item.rank,
                                               displayScore: item.formattedScore,
                                               rawScore: item.score,
@@ -156,7 +180,7 @@ class Leaderboards: BaseGamesServices {
           }
           
         } catch {
-          result(error.flutterError(code: .failedToLoadLeaderboardScores))
+          result(error.leaderboardScoresFlutterError())
         }
       }
     } else {
@@ -219,4 +243,3 @@ class Leaderboards: BaseGamesServices {
   }
   
 }
-

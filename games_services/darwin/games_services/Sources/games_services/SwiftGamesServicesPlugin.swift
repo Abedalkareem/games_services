@@ -26,7 +26,8 @@ public class SwiftGamesServicesPlugin: NSObject, FlutterPlugin {
     let arguments = call.arguments as? [String: Any]
     switch method {
     case .signIn:
-      auth.authenticateUser(result: result)
+      let ignoreImages = (arguments?["ignoreImages"] as? Bool) ?? false
+      auth.authenticateUser(ignoreImages: ignoreImages, result: result)
     case .loadAchievements:
       let ignoreImages = (arguments?["ignoreImages"] as? Bool) ?? false
       achievements.loadAchievements(ignoreImages: ignoreImages, result: result)
@@ -41,7 +42,9 @@ public class SwiftGamesServicesPlugin: NSObject, FlutterPlugin {
       achievements.report(achievementID: achievementID, percentComplete: percentComplete, showsCompletionBanner: showsCompletionBanner, result: result)
     case .showLeaderboards:
       let leaderboardID = (arguments?["leaderboardID"] as? String) ?? ""
-      leaderboards.showLeaderboardWith(identifier: leaderboardID, result: result)
+      let span = (arguments?["span"] as? Int) ?? 0
+      let leaderboardCollection = (arguments?["leaderboardCollection"] as? Int) ?? 0
+      leaderboards.showLeaderboardWith(identifier: leaderboardID, span: span, leaderboardCollection:leaderboardCollection, result: result)
     case .getPlayerScore:
       let leaderboardID = (arguments?["leaderboardID"] as? String) ?? ""
       leaderboards.getPlayerScore(leaderboardID: leaderboardID, result: result)
@@ -59,11 +62,13 @@ public class SwiftGamesServicesPlugin: NSObject, FlutterPlugin {
       let span = (arguments?["span"] as? Int) ?? 0
       let leaderboardCollection = (arguments?["leaderboardCollection"] as? Int) ?? 0
       let maxResults = (arguments?["maxResults"] as? Int) ?? 10
+      let ignoreImages = (arguments?["ignoreImages"] as? Bool) ?? false
       leaderboards.loadLeaderboardScores(leaderboardID: leaderboardID,
                             playerCentered: playerCentered,
                             span: span,
                             leaderboardCollection: leaderboardCollection,
                             maxResults: maxResults,
+                            ignoreImages: ignoreImages,
                             result: result)
     case .loadPreviousOccurrence:
       let leaderboardID = (arguments?["leaderboardID"] as? String) ?? ""

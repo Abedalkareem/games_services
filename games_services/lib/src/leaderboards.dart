@@ -1,26 +1,41 @@
 import 'dart:convert';
 
 import 'package:games_services/src/models/leaderboard_score_data.dart';
+import 'package:games_services_platform_interface/errors.dart';
 import 'package:games_services_platform_interface/game_services_platform_interface.dart';
 import 'package:games_services_platform_interface/models.dart';
 
 abstract class Leaderboards {
   /// Open the device's default leaderboards screen. If a leaderboard ID is provided,
   /// it will display the specific leaderboard, otherwise it will show the list of all leaderboards.
+  ///
+  /// The `timeScope` parameter allows you to specify the time range for the leaderboard scores.
+  /// The `playerScope` parameter allows you to specify whether to show global scores or just the player's friends.
   static Future<String?> showLeaderboards({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
-  }) =>
-      GamesServicesPlatform.instance.showLeaderboards(
-        iOSLeaderboardID: iOSLeaderboardID,
-        androidLeaderboardID: androidLeaderboardID,
-      );
+    TimeScope timeScope = TimeScope.allTime,
+    PlayerScope playerScope = PlayerScope.global,
+  }) => GamesServicesPlatform.instance.showLeaderboards(
+    iOSLeaderboardID: iOSLeaderboardID,
+    androidLeaderboardID: androidLeaderboardID,
+    timeScope: timeScope,
+    playerScope: playerScope,
+  );
 
   /// Get leaderboard scores as a list. Use this to build a custom UI.
   /// To show the device's default leaderboards screen use [showLeaderboards].
   ///
   /// The `forceRefresh` argument will invalidate the cache on Android, fetching
   /// the latest results. It has no affect on iOS.
+  ///
+  /// The `ignoreImages` argument skips loading each entry's player image, so
+  /// `scoreHolder.iconImage` is null. The images are loaded one entry at a
+  /// time before the call returns, so skipping them makes larger pages much
+  /// faster.
+  ///
+  /// A failed request throws a `PlatformException`. Its code is one of the
+  /// constants in [LeaderboardScoresErrorCode].
   static Future<List<LeaderboardScoreData>?> loadLeaderboardScores({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
@@ -28,6 +43,7 @@ abstract class Leaderboards {
     required PlayerScope scope,
     required TimeScope timeScope,
     bool forceRefresh = false,
+    bool ignoreImages = false,
     required int maxResults,
   }) async {
     final response = await GamesServicesPlatform.instance.loadLeaderboardScores(
@@ -37,11 +53,16 @@ abstract class Leaderboards {
       scope: scope,
       timeScope: timeScope,
       forceRefresh: forceRefresh,
+      ignoreImages: ignoreImages,
       maxResults: maxResults,
     );
-    if (response == null) return null;
-    final items = json.decode(response) as List;
-    return items.map((model) => LeaderboardScoreData.fromJson(model)).toList();
+    if (response != null) {
+      Iterable items = json.decode(response) as List;
+      return List<LeaderboardScoreData>.from(
+        items.map((model) => LeaderboardScoreData.fromJson(model)).toList(),
+      );
+    }
+    return null;
   }
 
   /// Get leaderboard score data for the current player
@@ -51,8 +72,7 @@ abstract class Leaderboards {
     required PlayerScope scope,
     required TimeScope timeScope,
   }) async {
-    final String? response =
-        await GamesServicesPlatform.instance.getPlayerScoreObject(
+    final response = await GamesServicesPlatform.instance.getPlayerScoreObject(
       androidLeaderboardID: androidLeaderboardID,
       iOSLeaderboardID: iOSLeaderboardID,
       scope: scope,
@@ -73,21 +93,25 @@ abstract class Leaderboards {
     String androidLeaderboardID = "",
     required TimeScope timeScope,
   }) async {
-    final String? response =
-        await GamesServicesPlatform.instance.loadPreviousOccurrence(
-      androidLeaderboardID: androidLeaderboardID,
-      iOSLeaderboardID: iOSLeaderboardID,
-      timeScope: timeScope,
-    );
-    if (response == null) return null;
+    final response = await GamesServicesPlatform.instance
+        .loadPreviousOccurrence(
+          androidLeaderboardID: androidLeaderboardID,
+          iOSLeaderboardID: iOSLeaderboardID,
+          timeScope: timeScope,
+        );
+
+    if (response == null) {
+      return null;
+    }
+
     return LeaderboardScoreData.fromJson(json.decode(response));
   }
 
   /// Submit a score to specific leaderboard.
   /// [Score] takes three parameters:
-  /// `androidLeaderboardID` the leaderboard ID for Google Play Games.
-  /// `iOSLeaderboardID` the leaderboard ID for Game Center.
-  /// `value` the score.
+  /// [androidLeaderboardID] the leaderboard ID for Google Play Games.
+  /// [iOSLeaderboardID] the leaderboard ID for Game Center.
+  /// [value] the score.
   static Future<String?> submitScore({required Score score}) =>
       GamesServicesPlatform.instance.submitScore(score: score);
 }

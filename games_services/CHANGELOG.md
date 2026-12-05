@@ -1,3 +1,27 @@
+## Unreleased
+
+- Return stable, actionable error codes when loading leaderboard scores.
+- Add `ignoreImages` to `signIn` to skip loading the player's icon image for player events. (#253)
+- Android: encode loaded images off the main thread. (#253)
+- Add `ignoreImages` to `Leaderboards.loadLeaderboardScores` to skip loading each entry's player image. (#246)
+
+## 5.3.0
+
+- Add Android support for setting an incremental achievement's absolute step progress via `Achievements.setSteps`. (#245)
+- Add a distinct `sign_in_unavailable` error code on iOS/macOS when the sign-in UI won't present. (#237)
+- Migrate `showAchievements` and `showLeaderboards` to `GKAccessPoint.trigger` on supported iOS/macOS versions (fixes the non-functional `GKGameCenterViewController` on iOS/macOS 26+). (#243)
+- Fix legacy Auth/Player methods returning stale cached `PlayerData`. (#242)
+
+## 5.1.0
+
+- Add optional `coverImage`, `description`, and `playedTime` parameters to `SaveGame.saveGame`. On Android these are set as the snapshot metadata (cover image required to pass Google's Play Games Services quality checklist). Ignored on iOS/macOS. (#228)
+- Fix Android `saveGame` using the unique name as the snapshot description; the description is now only set when provided. (#228)
+- Add `showSavedGames` method to use Google Play Games default UI.
+- Include Google Play Games metadata with returned `SavedGame`s.
+- Add `timeScope` and `playerScope` parameters to `Leaderboards.showLeaderboards`.
+- Migrate to Swift Package Manager.
+- Migrate to built-in Kotlin (Bumps minimum supported SDK version to Flutter 3.44/Dart 3.12).
+
 ## 5.0.1
 
 - Return `null` for `playerID` and `teamPlayerID` when GameCenter configuration errors lead to temporary IDs. by @theLee3

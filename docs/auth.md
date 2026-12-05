@@ -22,6 +22,14 @@ Sign the user into Game Center (iOS/macOS) or Google Play Games (Android). This 
  GameAuth.signIn();
 ```
 
+**Optional Parameters:**
+
+- `ignoreImages` (default: `false`): When set to `true`, skips loading the player's icon image, so `PlayerData.iconImage` and `Player.getPlayerIconImage()` are `null`. Otherwise the icon is loaded and encoded on every sign-in and for each new `player` stream subscription, including `isSignedIn`. On Android the decode goes through Play services `ImageManager` without downsampling, which Play Console's Android vitals reports. Useful when your UI does not show the Game Center or Play Games avatar. The setting is kept until the next `signIn` call; `Player.getPlayerHiResImage()` is not affected.
+
+```dart
+ GameAuth.signIn(ignoreImages: true); // Skip loading the player's icon image
+```
+
 ## Is Signed In
 
 A boolean value to check if the user is currently signed into Game Center or Google Play Games.
@@ -65,7 +73,14 @@ if (signature != null) {
 
 ## Prevent auto sign-in on Android
 
-While the default and suggested behavior is to allow Play Games Services to automatically sign the user in on app launch, this can be prevented if desired. To do so, first, make the following changes in `AndroidManifest.xml`:
+While the default and suggested behavior is to allow Play Games Services to automatically sign the user in on app launch, this can be prevented if desired. To do so, first, add `play-services-games-v2` to your `dependencies` in `android/app/build.gradle`.
+
+```gradle
+implementation "com.google.android.gms:play-services-games-v2:21.0.0" // or latest version
+```
+
+
+Next, make the following changes in `AndroidManifest.xml` to prevent the auto sign in:
 
 ```xml
 <!-- Add the tools namespace via the manifest tag -->
@@ -76,7 +91,7 @@ While the default and suggested behavior is to allow Play Games Services to auto
 <provider tools:node="remove" android:name="com.google.android.gms.games.provider.PlayGamesInitProvider" />
 ```
 
-Then, add the following to `MainActivity.kt`:
+Then, add the following to `MainActivity.kt` to initialize the Play Games SDK:
 
 ```kotlin
 import android.os.Bundle

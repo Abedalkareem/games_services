@@ -105,7 +105,8 @@ class GamesServicesPlugin : FlutterPlugin,
     }
     when (method) {
       Method.SignIn -> {
-        auth?.signIn(result)
+        val ignoreImages = call.argument<Boolean>("ignoreImages") ?: false
+        auth?.signIn(ignoreImages, result)
       }
 
       Method.GetAuthCode -> {
@@ -135,9 +136,17 @@ class GamesServicesPlugin : FlutterPlugin,
         achievements?.increment(achievementID, steps, result)
       }
 
+      Method.SetSteps -> {
+        val achievementID = call.argument<String>("achievementID") ?: ""
+        val steps = call.argument<Int>("steps") ?: 0
+        achievements?.setSteps(achievementID, steps, result)
+      }
+
       Method.ShowLeaderboards -> {
         val leaderboardID = call.argument<String>("leaderboardID") ?: ""
-        leaderboards?.showLeaderboards(activity, leaderboardID, result)
+        val span = call.argument<Int>("span") ?: 2
+        val collection = call.argument<Int>("leaderboardCollection") ?: 0
+        leaderboards?.showLeaderboards(activity, leaderboardID, span, collection, result)
       }
 
       Method.LoadLeaderboardScores -> {
@@ -147,6 +156,7 @@ class GamesServicesPlugin : FlutterPlugin,
         val leaderboardCollection = call.argument<Int>("leaderboardCollection") ?: 0
         val maxResults = call.argument<Int>("maxResults") ?: 0
         val forceRefresh = call.argument<Boolean>("forceRefresh") ?: false
+        val ignoreImages = call.argument<Boolean>("ignoreImages") ?: false
         leaderboards?.loadLeaderboardScores(
           activity,
           leaderboardID,
@@ -155,6 +165,7 @@ class GamesServicesPlugin : FlutterPlugin,
           leaderboardCollection,
           maxResults,
           forceRefresh,
+          ignoreImages,
           result
         )
       }
@@ -192,7 +203,10 @@ class GamesServicesPlugin : FlutterPlugin,
       Method.SaveGame -> {
         val data = call.argument<String>("data") ?: ""
         val name = call.argument<String>("name") ?: ""
-        saveGame?.saveGame(data, name, name, result)
+        val description = call.argument<String>("description")
+        val coverImage = call.argument<ByteArray>("coverImage")
+        val playedTime = call.argument<Number>("playedTime")?.toLong()
+        saveGame?.saveGame(data, description, name, coverImage, playedTime, result)
       }
 
       Method.LoadGame -> {
@@ -200,9 +214,19 @@ class GamesServicesPlugin : FlutterPlugin,
         saveGame?.loadGame(name, result)
       }
 
+      Method.ShowSavedGames -> {
+        val title = call.argument<String>("title") ?: ""
+        // A default value of -1 will display all available saves
+        val maxResults = call.argument<Int>("maxResults") ?: -1
+        val allowNew = call.argument<Boolean>("allowNew") ?: true
+        val allowDelete = call.argument<Boolean>("allowDelete") ?: true
+        saveGame?.showSavedGames(activity, title, allowNew, allowDelete, maxResults, result)
+      }
+
       Method.GetSavedGames -> {
         val forceRefresh = call.argument<Boolean>("forceRefresh") ?: false
-        saveGame?.getSavedGames(forceRefresh, result)
+        val ignoreImages = call.argument<Boolean>("ignoreImages") ?: false
+        saveGame?.getSavedGames(activity, forceRefresh, ignoreImages, result)
       }
 
       Method.DeleteGame -> {
