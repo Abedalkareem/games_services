@@ -1,3 +1,20 @@
+## 5.4.0
+
+- Add friends: `showFriendsList`, `friendsAccess`, `loadFriends`, `viewPlayerProfile`, `searchForPlayer` (Android) and `sendFriendRequest` (iOS/macOS). (#216)
+- Return stable, actionable error codes when loading leaderboard scores: `not_authenticated`, `friends_list_access_denied` (Android) and `operation_canceled` (iOS/macOS), see `LeaderboardScoresErrorCode`. (#244)
+- Add `Player.viewProfile` and `PlayerData.viewProfile` to open the current player's profile. (#216)
+- Fix `GamesServices.deleteGame` not being static. (#216)
+- Add `ignoreImages` to `signIn` to skip loading the player's icon image for player events. (#253)
+- Android: encode loaded images off the main thread. (#253)
+- Add `ignoreImages` to `Leaderboards.loadLeaderboardScores` to skip loading each entry's player image. (#246)
+
+## 5.3.0
+
+- Add Android support for setting an incremental achievement's absolute step progress via `Achievements.setSteps`. (#245)
+- Add a distinct `sign_in_unavailable` error code on iOS/macOS when the sign-in UI won't present. (#237)
+- Migrate `showAchievements` and `showLeaderboards` to `GKAccessPoint.trigger` on supported iOS/macOS versions (fixes the non-functional `GKGameCenterViewController` on iOS/macOS 26+). (#243)
+- Fix legacy Auth/Player methods returning stale cached `PlayerData`. (#242)
+
 ## 5.1.0
 
 - Add optional `coverImage`, `description`, and `playedTime` parameters to `SaveGame.saveGame`. On Android these are set as the snapshot metadata (cover image required to pass Google's Play Games Services quality checklist). Ignored on iOS/macOS. (#228)

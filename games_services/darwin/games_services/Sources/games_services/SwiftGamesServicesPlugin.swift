@@ -14,6 +14,7 @@ public class SwiftGamesServicesPlugin: NSObject, FlutterPlugin {
   private let saveGame = SaveGame()
   private let achievements = Achievements()
   private let leaderboards = Leaderboards()
+  private let friends = Friends()
 
   // MARK: - FlutterPlugin
   
@@ -25,7 +26,8 @@ public class SwiftGamesServicesPlugin: NSObject, FlutterPlugin {
     let arguments = call.arguments as? [String: Any]
     switch method {
     case .signIn:
-      auth.authenticateUser(result: result)
+      let ignoreImages = (arguments?["ignoreImages"] as? Bool) ?? false
+      auth.authenticateUser(ignoreImages: ignoreImages, result: result)
     case .loadAchievements:
       let ignoreImages = (arguments?["ignoreImages"] as? Bool) ?? false
       achievements.loadAchievements(ignoreImages: ignoreImages, result: result)
@@ -60,11 +62,13 @@ public class SwiftGamesServicesPlugin: NSObject, FlutterPlugin {
       let span = (arguments?["span"] as? Int) ?? 0
       let leaderboardCollection = (arguments?["leaderboardCollection"] as? Int) ?? 0
       let maxResults = (arguments?["maxResults"] as? Int) ?? 10
+      let ignoreImages = (arguments?["ignoreImages"] as? Bool) ?? false
       leaderboards.loadLeaderboardScores(leaderboardID: leaderboardID,
                             playerCentered: playerCentered,
                             span: span,
                             leaderboardCollection: leaderboardCollection,
                             maxResults: maxResults,
+                            ignoreImages: ignoreImages,
                             result: result)
     case .loadPreviousOccurrence:
       let leaderboardID = (arguments?["leaderboardID"] as? String) ?? ""
@@ -98,6 +102,17 @@ public class SwiftGamesServicesPlugin: NSObject, FlutterPlugin {
       saveGame.deleteGame(name: name, result: result)
     case .fetchIdentityVerificationSignature:
       auth.fetchIdentityVerificationSignature(result: result)
+    case .showFriendsList:
+      friends.showFriendsList(result: result)
+    case .getFriendsAccessStatus:
+      friends.getFriendsAccessStatus(result: result)
+    case .loadFriends:
+      friends.loadFriends(result: result)
+    case .viewPlayerProfile:
+      let playerID = (arguments?["playerID"] as? String) ?? ""
+      friends.viewPlayerProfile(playerID: playerID, result: result)
+    case .sendFriendRequest:
+      friends.sendFriendRequest(result: result)
     }
   }
   

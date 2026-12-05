@@ -1,3 +1,15 @@
+## 5.4.0
+
+- Add the friends operations: `showFriendsList`, `friendsAccess`, `loadFriends`, `viewPlayerProfile`, `searchForPlayer` and `sendFriendRequest`. (#216)
+- Expose stable error-code constants for loading leaderboard scores (`LeaderboardScoresErrorCode`). (#244)
+- Add `ignoreImages` to `signIn`, also sent as the player stream's listen arguments. (#253)
+- Add `ignoreImages` to `loadLeaderboardScores`. (#246)
+
+## 5.3.0
+
+- Add the Android-only `setSteps` achievement operation. (#245)
+- Fix legacy Auth/Player methods returning stale cached `PlayerData`. (#242)
+
 ## 5.1.0
 
 - Add optional `coverImage`, `description`, and `playedTime` parameters to `saveGame`. (#228)

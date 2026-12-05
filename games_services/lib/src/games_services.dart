@@ -6,9 +6,8 @@ export 'package:games_services_platform_interface/models.dart';
 
 /// A helper class that contains all of the library's functions.
 /// This is a support class for apps that use pre-3.0 versions of the library.
-/// Please consider using [GameAuth] for authentication, [Achievements] for anything related to Achievements,
-/// [Leaderboards] for anything related to Leaderboards, [Player] for anything related to Player,
-/// and [SaveGame] for anything related to game saves.
+/// Please consider using the following specialized classes as needed:
+/// [GameAuth], [Achievements], [Leaderboards], [Player], [SaveGame], and [Friends].
 class GamesServices {
   /// Stream of the currently authenticated player. If not null, the player
   /// is signed in & games_services functionality is available.
@@ -28,15 +27,22 @@ class GamesServices {
 
   /// Sign the user into Game Center or Google Play Games. This must be called before
   /// taking any action (such as submitting a score or unlocking an achievement).
-  static Future<String?> signIn() => GameAuth.signIn();
+  ///
+  /// The `ignoreImages` argument skips loading the player's icon image, so
+  /// `PlayerData.iconImage` and `getPlayerIconImage()` are null. The image is
+  /// otherwise loaded and encoded on every sign-in and for each new `player`
+  /// stream subscription (including `isSignedIn`). The setting is kept until
+  /// the next `signIn` call. `getPlayerHiResImage()` is not affected.
+  static Future<String?> signIn({bool ignoreImages = false}) =>
+      GameAuth.signIn(ignoreImages: ignoreImages);
 
   /// Check to see if the user is currently signed into Game Center or Google Play Games.
   static Future<bool> get isSignedIn => GameAuth.isSignedIn;
 
   /// Retrieve a Google Play Games `server_auth_code` to be used by a backend,
   /// such as Firebase, to authenticate the user. `null` on other platforms.
-  static Future<String?> getAuthCode(String clientID) async =>
-      await GameAuth.getAuthCode(clientID);
+  static Future<String?> getAuthCode(String clientID) =>
+      GameAuth.getAuthCode(clientID);
 
   /// Open the device's default achievements screen.
   static Future<String?> showAchievements() => Achievements.showAchievements();
@@ -77,6 +83,14 @@ class GamesServices {
   static Future<String?> increment({required Achievement achievement}) =>
       Achievements.increment(achievement: achievement);
 
+  /// Set an incremental [achievement] to at least its configured number of
+  /// [Achievement.steps].
+  ///
+  /// Existing progress is never reduced. The step count must be greater than
+  /// zero. This operation is only available on Android.
+  static Future<String?> setSteps({required Achievement achievement}) =>
+      Achievements.setSteps(achievement: achievement);
+
   /// Open the device's default leaderboards screen. If a leaderboard ID is provided,
 
   /// it will display the specific leaderboard, otherwise it will show the list of all leaderboards.
@@ -100,6 +114,14 @@ class GamesServices {
   ///
   /// The `forceRefresh` argument will invalidate the cache on Android, fetching
   /// the latest results. It has no affect on iOS.
+  ///
+  /// The `ignoreImages` argument skips loading each entry's player image, so
+  /// `scoreHolder.iconImage` is null. The images are loaded one entry at a
+  /// time before the call returns, so skipping them makes larger pages much
+  /// faster.
+  ///
+  /// A failed request throws a `PlatformException`. Its code is one of the
+  /// constants in [LeaderboardScoresErrorCode].
   static Future<List<LeaderboardScoreData>?> loadLeaderboardScores({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
@@ -107,6 +129,7 @@ class GamesServices {
     required PlayerScope scope,
     required TimeScope timeScope,
     bool forceRefresh = false,
+    bool ignoreImages = false,
     required int maxResults,
   }) => Leaderboards.loadLeaderboardScores(
     iOSLeaderboardID: iOSLeaderboardID,
@@ -116,6 +139,7 @@ class GamesServices {
     timeScope: timeScope,
     maxResults: maxResults,
     forceRefresh: forceRefresh,
+    ignoreImages: ignoreImages,
   );
 
   /// Submit a [score] to specific leaderboard.
@@ -200,6 +224,49 @@ class GamesServices {
   );
 
   /// Delete game with [name].
-  Future<String?> deleteGame({required String name}) =>
+  static Future<String?> deleteGame({required String name}) =>
       SaveGame.deleteGame(name: name);
+
+  /// Open the default friends list screen on iOS/MacOS. Does nothing on Android.
+  static Future<String?> showFriendsList() => Friends.showFriendsList();
+
+  /// Check for access to the player's friends list. Useful for presenting
+  /// differing UIs based on access. Calling [loadFriends] automatically request
+  /// access if needed and will throw an error if access is denied.
+  static Future<FriendsAccess> get friendsAccess => Friends.access;
+
+  /// Get the current player's friends list.
+  ///
+  /// The `forceRefresh` argument will invalidate the cache on Android, fetching
+  /// the latest results. It has no affect on iOS.
+  static Future<List<PlayerData>?> loadFriends({
+    required int maxResults,
+    bool forceRefresh = false,
+  }) => Friends.loadFriends(pageSize: maxResults, forceRefresh: forceRefresh);
+
+  /// View a player's profile. Passing in the current player's ID will display
+  /// their profile.
+  ///
+  /// On Android, this presents a player comparison profile
+  /// between the current player and the player identified by the `playerID`. The
+  /// `playerInGameName` and `localInGameName` will be presented on this screen to
+  /// allow in game nicknames to carry over to Google Play Games, and any friend
+  /// request sent from this view will include the `localInGameName`.
+  static Future<String?> viewPlayerProfile({
+    required String playerID,
+    String? playerInGameName,
+    String? localInGameName,
+  }) => Friends.viewPlayerProfile(
+    playerID: playerID,
+    playerInGameName: playerInGameName,
+    localInGameName: localInGameName,
+  );
+
+  /// Launch a player search UI. Only available on Android. Throws an
+  /// [UnimplementedError] on other platforms.
+  static Future<PlayerData?> searchForPlayer() => Friends.searchForPlayer();
+
+  /// Launch the friend request UI. Only available on iOS/MacOS. Throws an
+  /// [UnimplementedError] on other platforms.
+  static Future<String?> sendFriendRequest() => Friends.sendFriendRequest();
 }

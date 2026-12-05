@@ -18,62 +18,108 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
       onListen: () {
         // subscribe to the platform event channel when first listener is added
         _sub ??= _playerChannel
-            .receiveBroadcastStream()
-            .map((json) =>
-                json == null ? null : PlayerData.fromJson(jsonDecode(json)))
-            .listen((player) {
+            .receiveBroadcastStream({"ignoreImages": _ignoreImages})
+            .map(
+              (json) =>
+                  json == null ? null : PlayerData.fromJson(jsonDecode(json)),
+            )
+            .listen(
+              (player) {
                 _player = player;
                 _streamController.add(_player);
-        }, onError: (error) {
+
+                // allow cached player to be used until subscription is canceled
+                _isInitialized = true;
+              },
+              onError: (error) {
                 _player = null;
                 _streamController.add(_player);
-        });
+                _isInitialized = true;
+              },
+            );
       },
       onCancel: () {
+        // prevent cached player from being used on next listen
+        _isInitialized = false;
+
         // cancel sub to platform event channel when last listener removed
         // new listeners added after this will recreate the subscription
         _sub?.cancel();
         _sub = null;
       },
     );
-    _streamView = _PlayerStreamView(
-      _streamController.stream.distinct(),
-      () => _streamController.add(_player),
-    );
+    _streamView = _PlayerStreamView(_streamController.stream.distinct(), () {
+      // use cached PlayerData if StreamSubscription already exists
+      if (_isInitialized) _streamController.add(_player);
+    });
   }
 
   late final StreamController<PlayerData?> _streamController;
   late final _PlayerStreamView _streamView;
   StreamSubscription<PlayerData?>? _sub;
 
-  // cache player data to send when a new listener is added
+  // controls rather the cached PlayerData can be used or
+  // if new data must be retrieved first, depending on if a
+  // StreamSubscription already exists
+  var _isInitialized = false;
+
+  // cache player data to send when a new listener is added while
+  // one or more listeners are already attached
   PlayerData? _player;
+
+  // set by signIn; sent when subscribing to the player event channel so the
+  // platform skips the icon image for every player event, not only sign-in's
+  var _ignoreImages = false;
 
   @override
   Stream<PlayerData?> get player => _streamView;
 
   @override
-  Future<String?> unlock({required Achievement achievement}) async {
-    return await _methodChannel.invokeMethod("unlock", {
-      "achievementID": achievement.id,
-      "percentComplete": achievement.percentComplete,
-      "showsCompletionBanner": achievement.showsCompletionBanner,
-    });
-  }
+  Future<String?> unlock({required Achievement achievement}) =>
+      _methodChannel.invokeMethod("unlock", {
+        "achievementID": achievement.id,
+        "percentComplete": achievement.percentComplete,
+        "showsCompletionBanner": achievement.showsCompletionBanner,
+      });
 
   @override
-  Future<String?> submitScore({required Score score}) async {
-    return await _methodChannel.invokeMethod("submitScore", {
-      "leaderboardID": score.leaderboardID,
-      "value": score.value,
-      "token": score.token,
-    });
-  }
+  Future<String?> submitScore({required Score score}) =>
+      _methodChannel.invokeMethod("submitScore", {
+        "leaderboardID": score.leaderboardID,
+        "value": score.value,
+        "token": score.token,
+      });
 
   @override
-  Future<String?> increment({required Achievement achievement}) async {
-    return await _methodChannel.invokeMethod("increment", {
-      "achievementID": achievement.id,
+  Future<String?> increment({required Achievement achievement}) =>
+      _methodChannel.invokeMethod("increment", {
+        "achievementID": achievement.id,
+        "steps": achievement.steps,
+      });
+
+  @override
+  Future<String?> setSteps({required Achievement achievement}) async {
+    if (!Device.isPlatformAndroid) {
+      throw UnsupportedError(
+        "Setting achievement steps is only supported on Android.",
+      );
+    }
+    if (achievement.androidID.trim().isEmpty) {
+      throw ArgumentError.value(
+        achievement.androidID,
+        "achievement.androidID",
+        "The achievement ID must not be empty.",
+      );
+    }
+    if (achievement.steps <= 0) {
+      throw ArgumentError.value(
+        achievement.steps,
+        "achievement.steps",
+        "The number of steps must be greater than zero.",
+      );
+    }
+    return await _methodChannel.invokeMethod("setSteps", {
+      "achievementID": achievement.androidID,
       "steps": achievement.steps,
     });
   }
@@ -111,9 +157,8 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   }
 
   @override
-  Future<String?> resetAchievements() async {
-    return await _methodChannel.invokeMethod("resetAchievements");
-  }
+  Future<String?> resetAchievements() =>
+      _methodChannel.invokeMethod("resetAchievements");
 
   @override
   Future<String?> loadLeaderboardScores({
@@ -124,6 +169,7 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
     String androidLeaderboardID = "",
     bool playerCentered = false,
     bool forceRefresh = false,
+    bool ignoreImages = false,
   }) async {
     return await _methodChannel.invokeMethod("loadLeaderboardScores", {
       "leaderboardID": Device.isPlatformAndroid
@@ -134,6 +180,7 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
       "span": timeScope.value,
       "maxResults": maxResults,
       "forceRefresh": forceRefresh,
+      "ignoreImages": ignoreImages,
     });
   }
 
@@ -180,8 +227,11 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   }
 
   @override
-  Future<String?> signIn() async {
-    return await _methodChannel.invokeMethod("signIn");
+  Future<String?> signIn({bool ignoreImages = false}) async {
+    _ignoreImages = ignoreImages;
+    return await _methodChannel.invokeMethod("signIn", {
+      "ignoreImages": ignoreImages,
+    });
   }
 
   @override
@@ -203,14 +253,12 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   }
 
   @override
-  Future<String?> hideAccessPoint() async {
-    return await _methodChannel.invokeMethod("hideAccessPoint");
-  }
+  Future<String?> hideAccessPoint() =>
+      _methodChannel.invokeMethod("hideAccessPoint");
 
   @override
-  Future<String?> getPlayerHiResImage() async {
-    return await _methodChannel.invokeMethod("getPlayerHiResImage");
-  }
+  Future<String?> getPlayerHiResImage() =>
+      _methodChannel.invokeMethod("getPlayerHiResImage");
 
   @override
   Future<String?> saveGame({
@@ -230,9 +278,8 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   }
 
   @override
-  Future<String?> loadGame({required String name}) async {
-    return await _methodChannel.invokeMethod("loadGame", {"name": name});
-  }
+  Future<String?> loadGame({required String name}) =>
+      _methodChannel.invokeMethod("loadGame", {"name": name});
 
   @override
   Future<String?> showSavedGames({
@@ -261,9 +308,8 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   }
 
   @override
-  Future<String?> deleteGame({required String name}) async {
-    return await _methodChannel.invokeMethod("deleteGame", {"name": name});
-  }
+  Future<String?> deleteGame({required String name}) =>
+      _methodChannel.invokeMethod("deleteGame", {"name": name});
 
   @override
   Future<IdentityVerificationSignature?>
@@ -281,6 +327,56 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
       result.cast<String, dynamic>(),
     );
   }
+
+  @override
+  Future<String?> showFriendsList() =>
+      _methodChannel.invokeMethod("showFriendsList");
+
+  @override
+  Future<FriendsAccess> get friendsAccess async {
+    final status =
+        await _methodChannel.invokeMethod("getFriendsAccessStatus") as String?;
+    switch (status) {
+      case 'notDetermined':
+        return FriendsAccess.notDetermined;
+      case 'denied':
+        return FriendsAccess.denied;
+      case 'granted':
+        return FriendsAccess.granted;
+      default:
+        return FriendsAccess.unknown;
+    }
+  }
+
+  @override
+  Future<String?> loadFriends({
+    required int pageSize,
+    bool forceRefresh = false,
+  }) => _methodChannel.invokeMethod("loadFriends", {
+    "pageSize": pageSize,
+    "forceRefresh": forceRefresh,
+  });
+
+  @override
+  Future<String?> viewPlayerProfile({
+    required String playerID,
+    String? playerInGameName,
+    String? localInGameName,
+  }) => _methodChannel.invokeMethod("viewPlayerProfile", {
+    "playerID": playerID,
+    "playerInGameName": playerInGameName,
+    "localInGameName": localInGameName,
+  });
+
+  @override
+  Future<PlayerData?> searchForPlayer() async {
+    final json = await _methodChannel.invokeMethod("searchForPlayer");
+    return json == null ? null : PlayerData.fromJson(jsonDecode(json));
+  }
+
+  @override
+  Future<String?> sendFriendRequest() =>
+      _methodChannel.invokeMethod("sendFriendRequest");
 }
 
 class _PlayerStreamView extends StreamView<PlayerData?> {

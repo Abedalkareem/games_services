@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:games_services/src/models/leaderboard_score_data.dart';
+import 'package:games_services_platform_interface/errors.dart';
 import 'package:games_services_platform_interface/game_services_platform_interface.dart';
 import 'package:games_services_platform_interface/models.dart';
 
@@ -27,6 +28,14 @@ abstract class Leaderboards {
   ///
   /// The `forceRefresh` argument will invalidate the cache on Android, fetching
   /// the latest results. It has no affect on iOS.
+  ///
+  /// The `ignoreImages` argument skips loading each entry's player image, so
+  /// `scoreHolder.iconImage` is null. The images are loaded one entry at a
+  /// time before the call returns, so skipping them makes larger pages much
+  /// faster.
+  ///
+  /// A failed request throws a `PlatformException`. Its code is one of the
+  /// constants in [LeaderboardScoresErrorCode].
   static Future<List<LeaderboardScoreData>?> loadLeaderboardScores({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
@@ -34,6 +43,7 @@ abstract class Leaderboards {
     required PlayerScope scope,
     required TimeScope timeScope,
     bool forceRefresh = false,
+    bool ignoreImages = false,
     required int maxResults,
   }) async {
     final response = await GamesServicesPlatform.instance.loadLeaderboardScores(
@@ -43,6 +53,7 @@ abstract class Leaderboards {
       scope: scope,
       timeScope: timeScope,
       forceRefresh: forceRefresh,
+      ignoreImages: ignoreImages,
       maxResults: maxResults,
     );
     if (response != null) {
@@ -67,14 +78,15 @@ abstract class Leaderboards {
       scope: scope,
       timeScope: timeScope,
     );
-
-    return LeaderboardScoreData.fromJson(json.decode(response ?? ""));
+    if (response == null) return null;
+    return LeaderboardScoreData.fromJson(json.decode(response));
   }
 
   /// Load the previous occurrence of the player's score from a leaderboard.
   /// Returns the score data that precedes the player's current best score.
   ///
   /// This is useful for tracking score progression over time.
+  ///
   /// Currently only supported on iOS 14.0+ and macOS 11.0+.
   static Future<LeaderboardScoreData?> loadPreviousOccurrence({
     String iOSLeaderboardID = "",
@@ -95,7 +107,7 @@ abstract class Leaderboards {
     return LeaderboardScoreData.fromJson(json.decode(response));
   }
 
-  /// Submit a [score] to specific leaderboard.
+  /// Submit a score to specific leaderboard.
   /// [Score] takes three parameters:
   /// [androidLeaderboardID] the leaderboard ID for Google Play Games.
   /// [iOSLeaderboardID] the leaderboard ID for Game Center.
