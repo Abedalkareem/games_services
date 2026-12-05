@@ -70,6 +70,14 @@ enum PluginError: String {
       return "Failed to load previous occurrence"
     case .failedToFetchIdentityVerification:
       return "Failed to fetch identity verification signature"
+    case .missingDescriptionKey:
+      return "Please add the NSGKFriendListUsageDescription key in Info.plist"
+    case .failedToLoadFriends:
+      return "Failed to load friends"
+    case .failedToLoadPlayer:
+      return "Failed to find player by ID"
+    case .failedToSendFriendRequest:
+      return "Failed to send friend request"
     }
   }
   
@@ -92,6 +100,10 @@ enum PluginError: String {
   case operationCanceled = "operation_canceled"
   case failedToLoadPreviousOccurrence = "failed_to_load_previous_occurrence"
   case failedToFetchIdentityVerification = "failed_to_fetch_identity_verification"
+  case missingDescriptionKey = "missing_description_key"
+  case failedToLoadFriends = "failed_to_load_friends"
+  case failedToLoadPlayer = "failed_to_load_player"
+  case failedToSendFriendRequest = "failed_to_send_friend_request"
 
   func flutterError() -> FlutterError {
     return FlutterError(code: rawValue,

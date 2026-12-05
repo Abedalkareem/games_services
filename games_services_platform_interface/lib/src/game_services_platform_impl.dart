@@ -75,30 +75,27 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   Stream<PlayerData?> get player => _streamView;
 
   @override
-  Future<String?> unlock({required Achievement achievement}) async {
-    return await _methodChannel.invokeMethod("unlock", {
-      "achievementID": achievement.id,
-      "percentComplete": achievement.percentComplete,
-      "showsCompletionBanner": achievement.showsCompletionBanner,
-    });
-  }
+  Future<String?> unlock({required Achievement achievement}) =>
+      _methodChannel.invokeMethod("unlock", {
+        "achievementID": achievement.id,
+        "percentComplete": achievement.percentComplete,
+        "showsCompletionBanner": achievement.showsCompletionBanner,
+      });
 
   @override
-  Future<String?> submitScore({required Score score}) async {
-    return await _methodChannel.invokeMethod("submitScore", {
-      "leaderboardID": score.leaderboardID,
-      "value": score.value,
-      "token": score.token,
-    });
-  }
+  Future<String?> submitScore({required Score score}) =>
+      _methodChannel.invokeMethod("submitScore", {
+        "leaderboardID": score.leaderboardID,
+        "value": score.value,
+        "token": score.token,
+      });
 
   @override
-  Future<String?> increment({required Achievement achievement}) async {
-    return await _methodChannel.invokeMethod("increment", {
-      "achievementID": achievement.id,
-      "steps": achievement.steps,
-    });
-  }
+  Future<String?> increment({required Achievement achievement}) =>
+      _methodChannel.invokeMethod("increment", {
+        "achievementID": achievement.id,
+        "steps": achievement.steps,
+      });
 
   @override
   Future<String?> setSteps({required Achievement achievement}) async {
@@ -160,9 +157,8 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   }
 
   @override
-  Future<String?> resetAchievements() async {
-    return await _methodChannel.invokeMethod("resetAchievements");
-  }
+  Future<String?> resetAchievements() =>
+      _methodChannel.invokeMethod("resetAchievements");
 
   @override
   Future<String?> loadLeaderboardScores({
@@ -257,14 +253,12 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   }
 
   @override
-  Future<String?> hideAccessPoint() async {
-    return await _methodChannel.invokeMethod("hideAccessPoint");
-  }
+  Future<String?> hideAccessPoint() =>
+      _methodChannel.invokeMethod("hideAccessPoint");
 
   @override
-  Future<String?> getPlayerHiResImage() async {
-    return await _methodChannel.invokeMethod("getPlayerHiResImage");
-  }
+  Future<String?> getPlayerHiResImage() =>
+      _methodChannel.invokeMethod("getPlayerHiResImage");
 
   @override
   Future<String?> saveGame({
@@ -284,9 +278,8 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   }
 
   @override
-  Future<String?> loadGame({required String name}) async {
-    return await _methodChannel.invokeMethod("loadGame", {"name": name});
-  }
+  Future<String?> loadGame({required String name}) =>
+      _methodChannel.invokeMethod("loadGame", {"name": name});
 
   @override
   Future<String?> showSavedGames({
@@ -315,9 +308,8 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   }
 
   @override
-  Future<String?> deleteGame({required String name}) async {
-    return await _methodChannel.invokeMethod("deleteGame", {"name": name});
-  }
+  Future<String?> deleteGame({required String name}) =>
+      _methodChannel.invokeMethod("deleteGame", {"name": name});
 
   @override
   Future<IdentityVerificationSignature?>
@@ -335,6 +327,57 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
       result.cast<String, dynamic>(),
     );
   }
+
+  @override
+  Future<String?> showFriendsList() =>
+      _methodChannel.invokeMethod("showFriendsList");
+
+  @override
+  Future<FriendsAccess> get friendsAccess async {
+    final status =
+        await _methodChannel.invokeMethod("getFriendsAccessStatus") as String?;
+    switch (status) {
+      case 'notDetermined':
+        return FriendsAccess.notDetermined;
+      case 'denied':
+        return FriendsAccess.denied;
+      case 'granted':
+        return FriendsAccess.granted;
+      default:
+        return FriendsAccess.unknown;
+    }
+  }
+
+  @override
+  Future<String?> loadFriends({
+    required int pageSize,
+    bool forceRefresh = false,
+  }) =>
+      _methodChannel.invokeMethod("loadFriends", {
+        "pageSize": pageSize,
+        "forceRefresh": forceRefresh,
+      });
+
+  @override
+  Future<String?> viewPlayerProfile(
+          {required String playerID,
+          String? playerInGameName,
+          String? localInGameName}) =>
+      _methodChannel.invokeMethod("viewPlayerProfile", {
+        "playerID": playerID,
+        "playerInGameName": playerInGameName,
+        "localInGameName": localInGameName
+      });
+
+  @override
+  Future<PlayerData?> searchForPlayer() async {
+    final json = await _methodChannel.invokeMethod("searchForPlayer");
+    return json == null ? null : PlayerData.fromJson(jsonDecode(json));
+  }
+
+  @override
+  Future<String?> sendFriendRequest() =>
+      _methodChannel.invokeMethod("sendFriendRequest");
 }
 
 class _PlayerStreamView extends StreamView<PlayerData?> {

@@ -258,8 +258,7 @@ class Leaderboards(private var activityPluginBinding: ActivityPluginBinding) :
       }
   }
 
-  //region onActivityResult for showLeaderboards Method
-  // handle result from friends list permission request
+  // handle result from friends list permission request and [showLeaderboards] method
   override fun onActivityResult(requestCode: Int, resultCode: Int, intent: Intent?): Boolean {
     return if (requestCode == 26703) {
       activityPluginBinding.removeActivityResultListener(this)
@@ -307,7 +306,6 @@ class Leaderboards(private var activityPluginBinding: ActivityPluginBinding) :
       false
     }
   }
-  //endregion
   //endregion
 
   private fun MethodChannel.Result.errorFromLeaderboardException(exception: Exception) {

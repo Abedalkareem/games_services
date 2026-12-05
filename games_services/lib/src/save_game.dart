@@ -36,9 +36,8 @@ abstract class SaveGame {
   }
 
   /// Load game with [name].
-  static Future<String?> loadGame({required String name}) async {
-    return await GamesServicesPlatform.instance.loadGame(name: name);
-  }
+  static Future<String?> loadGame({required String name}) =>
+      GamesServicesPlatform.instance.loadGame(name: name);
 
   /// Open the device's default game selection screen. (Android only.)
   ///
@@ -92,7 +91,6 @@ abstract class SaveGame {
   }
 
   /// Delete game with [name].
-  static Future<String?> deleteGame({required String name}) async {
-    return await GamesServicesPlatform.instance.deleteGame(name: name);
-  }
+  static Future<String?> deleteGame({required String name}) =>
+      GamesServicesPlatform.instance.deleteGame(name: name);
 }

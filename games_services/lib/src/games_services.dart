@@ -6,9 +6,8 @@ export 'package:games_services_platform_interface/models.dart';
 
 /// A helper class that contains all of the library's functions.
 /// This is a support class for apps that use pre-3.0 versions of the library.
-/// Please consider using [GameAuth] for authentication, [Achievements] for anything related to Achievements,
-/// [Leaderboards] for anything related to Leaderboards, [Player] for anything related to Player,
-/// and [SaveGame] for anything related to game saves.
+/// Please consider using the following specialized classes as needed:
+/// [GameAuth], [Achievements], [Leaderboards], [Player], [SaveGame], and [Friends].
 class GamesServices {
   /// Stream of the currently authenticated player. If not null, the player
   /// is signed in & games_services functionality is available.
@@ -42,8 +41,8 @@ class GamesServices {
 
   /// Retrieve a Google Play Games `server_auth_code` to be used by a backend,
   /// such as Firebase, to authenticate the user. `null` on other platforms.
-  static Future<String?> getAuthCode(String clientID) async =>
-      await GameAuth.getAuthCode(clientID);
+  static Future<String?> getAuthCode(String clientID) =>
+      GameAuth.getAuthCode(clientID);
 
   /// Open the device's default achievements screen.
   static Future<String?> showAchievements() => Achievements.showAchievements();
@@ -225,6 +224,49 @@ class GamesServices {
   );
 
   /// Delete game with [name].
-  Future<String?> deleteGame({required String name}) =>
+  static Future<String?> deleteGame({required String name}) =>
       SaveGame.deleteGame(name: name);
+
+  /// Open the default friends list screen on iOS/MacOS. Does nothing on Android.
+  static Future<String?> showFriendsList() => Friends.showFriendsList();
+
+  /// Check for access to the player's friends list. Useful for presenting
+  /// differing UIs based on access. Calling [loadFriends] automatically request
+  /// access if needed and will throw an error if access is denied.
+  static Future<FriendsAccess> get friendsAccess => Friends.access;
+
+  /// Get the current player's friends list.
+  ///
+  /// The `forceRefresh` argument will invalidate the cache on Android, fetching
+  /// the latest results. It has no affect on iOS.
+  static Future<List<PlayerData>?> loadFriends({
+    required int maxResults,
+    bool forceRefresh = false,
+  }) =>
+      Friends.loadFriends(pageSize: maxResults, forceRefresh: forceRefresh);
+
+  /// View a player's profile. Passing in the current player's ID will display
+  /// their profile.
+  ///
+  /// On Android, this presents a player comparison profile
+  /// between the current player and the player identified by the `playerID`. The
+  /// `playerInGameName` and `localInGameName` will be presented on this screen to
+  /// allow in game nicknames to carry over to Google Play Games, and any friend
+  /// request sent from this view will include the `localInGameName`.
+  static Future<String?> viewPlayerProfile(
+          {required String playerID,
+          String? playerInGameName,
+          String? localInGameName}) =>
+      Friends.viewPlayerProfile(
+          playerID: playerID,
+          playerInGameName: playerInGameName,
+          localInGameName: localInGameName);
+
+  /// Launch a player search UI. Only available on Android. Throws an
+  /// [UnimplementedError] on other platforms.
+  static Future<PlayerData?> searchForPlayer() => Friends.searchForPlayer();
+
+  /// Launch the friend request UI. Only available on iOS/MacOS. Throws an
+  /// [UnimplementedError] on other platforms.
+  static Future<String?> sendFriendRequest() => Friends.sendFriendRequest();
 }

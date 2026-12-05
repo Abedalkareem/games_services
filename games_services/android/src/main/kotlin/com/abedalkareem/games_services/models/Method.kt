@@ -4,7 +4,8 @@ enum class Method {
   Unlock, Increment, SetSteps, SubmitScore, ShowLeaderboards, ShowAchievements,
   LoadAchievements, SignIn, GetAuthCode, GetPlayerHiResImage, GetPlayerScore,
   GetPlayerScoreObject, SaveGame, LoadGame, ShowSavedGames, GetSavedGames,
-  DeleteGame, LoadLeaderboardScores
+  DeleteGame, LoadLeaderboardScores, GetFriendsAccessStatus, LoadFriends,
+  ViewPlayerProfile, SearchForPlayer
 }
 
 fun Method.value(): String {
