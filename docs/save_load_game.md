@@ -98,8 +98,34 @@ final result = await SaveGame.deleteGame(name: "slot1");
 
 ## Get saved games
 
-Get all saved games as a list of `SavedGame`.
+Get all saved games as a list of `SavedGame`. Each `SavedGame` has a `name`, a `modificationDate` (milliseconds since epoch) and a `deviceName`. On Android it also has the `description`, `timePlayed` and `coverImage` (base64 encoded) saved with it.
 
 ```dart
 final result = await SaveGame.getSavedGames();
 ```
+
+**Optional Parameters:**
+
+- `forceRefresh` (default: `false`): Forces a refresh from the server instead of using cached data (Android only).
+- `ignoreImages` (default: `false`): When set to `true`, skips loading each save's cover image (Android only).
+
+## Show saved games (Android only)
+
+Open the Google Play Games saved games screen and let the player pick a save.
+
+```dart
+final selected = await SaveGame.showSavedGames(title: "Saved Games");
+if (selected == null) {
+  // The player closed the screen.
+} else if (selected is NewSave) {
+  // The player chose to create a new save.
+} else {
+  final data = await SaveGame.loadGame(name: selected.name);
+}
+```
+
+**Optional Parameters:**
+
+- `allowNew` (default: `true`): Shows a button to create a new save.
+- `allowDelete` (default: `true`): Lets the player delete saves from this screen.
+- `maxResults` (default: `null`): The most saves to show. `null` shows all of them.
