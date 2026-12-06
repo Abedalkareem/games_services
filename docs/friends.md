@@ -47,7 +47,7 @@ await Friends.showFriendsList();
 
 Show the platform UI displaying a player's profile. Passing in the current player's ID will display their profile.
 
-Supported on Android, iOS 18.0+ and macOS 15.0+.
+Supported on Android, iOS and macOS. On iOS/macOS, showing another player's profile needs iOS 18.0+ or macOS 15.0+; the current player's own profile works on every version.
 
 ```dart
 await Friends.viewPlayerProfile(playerID: playerID);
