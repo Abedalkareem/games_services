@@ -33,12 +33,13 @@ final result = await Achievements.loadAchievements(
 ## Unlock achievement
 
 Unlock an `Achievement`.
-The `Achievement` takes three parameters:
+The `Achievement` takes these parameters:
 
 - `androidID` the achievement id for Google Play Games.
 - `iOSID` the achievement id for Game Center.
-- `percentComplete` the completion percentage of the achievement, this parameter is optional on iOS/macOS.
-- `steps` the achievement steps for Google Play Games (as seen in the next section).
+- `percentComplete` (iOS/macOS, default: `100`) the completion percentage of the achievement.
+- `showsCompletionBanner` (iOS/macOS, default: `true`) whether Game Center shows a banner when the achievement is completed.
+- `steps` the achievement steps for Google Play Games (as seen in the next sections).
 
 ```dart
 Achievements.unlock(achievement: Achievement(
@@ -47,6 +48,14 @@ Achievements.unlock(achievement: Achievement(
   percentComplete: 100,
 ));
 ```  
+
+## Reset achievements (iOS/macOS only)
+
+Reset all of the player's achievement progress in Game Center. Not available on Android.
+
+```dart
+await Achievements.resetAchievements();
+```
 
 ## Increment (Android Only)
 
@@ -81,6 +90,11 @@ Leaderboards.showLeaderboards(
   androidLeaderboardID: 'android_leaderboard_id',
 );
 ```
+
+**Optional Parameters:**
+
+- `timeScope` (default: `TimeScope.allTime`): `TimeScope.today`, `TimeScope.week` or `TimeScope.allTime`.
+- `playerScope` (default: `PlayerScope.global`): `PlayerScope.global` or `PlayerScope.friendsOnly`.
 
 ## Load leaderboard scores
 
@@ -124,9 +138,23 @@ complete the request. Compare `error.code` with
 `LeaderboardScoresErrorCode.failedToLoad` instead of matching localized error
 messages.
 
-## Load previous occurrence (iOS only)
+## Get the player's score entry
 
-Load the previous occurrence of the player's score from a leaderboard. This returns the score data that precedes the player's current best score, which is useful for tracking score progression over time.
+Get the current player's entry on a leaderboard as a `LeaderboardScoreData` (rank, display score, raw score, timestamp and player). Returns `null` if the player has no score on that leaderboard.
+
+```dart
+final entry = await Leaderboards.getPlayerScoreObject(
+  iOSLeaderboardID: 'ios_leaderboard_id',
+  androidLeaderboardID: 'android_leaderboard_id',
+  scope: PlayerScope.global,
+  timeScope: TimeScope.allTime,
+);
+print('Rank ${entry?.rank}: ${entry?.displayScore}');
+```
+
+## Load previous occurrence (iOS/macOS only)
+
+Supported on iOS 14.0+ and macOS 11.0+. Load the previous occurrence of the player's score from a leaderboard. This returns the score data that precedes the player's current best score, which is useful for tracking score progression over time.
 
 ```dart
 final previousScore = await Leaderboards.loadPreviousOccurrence(
@@ -146,11 +174,12 @@ if (previousScore != null) {
 ## Submit score
 
 Submit a `Score` to specific leaderboard.
-The `Score` class takes three parameters:
+The `Score` class takes these parameters:
 
 - `androidLeaderboardID`: the leaderboard ID for Google Play Games.
 - `iOSLeaderboardID` the leaderboard ID for Game Center.
 - `value` the score.
+- `token` (optional) extra data saved with the score and returned as `LeaderboardScoreData.token`. On Google Play Games it is the score tag (up to 64 URL-safe characters). On Game Center it is the score context and must be a whole number, such as `"42"`.
 
 ```dart
 Leaderboards.submitScore(score: Score(
@@ -164,7 +193,7 @@ Leaderboards.submitScore(score: Score(
 
 On Google Play Games, a player's profile may be marked private, keeping their scores from appearing on public leaderboards. In fact, this is the default setting for new accounts. Fortunately, we can determine if this is the case and handle it appropriately.
 
-If a `ScoreObject` for the player exists but the `ScoreObject.rank` == -1, then the score is not visible on the public leaderboard. We can adjust our UI accordingly, as well as guide the player to their profile to adjust their privacy settings.
+If a `LeaderboardScoreData` for the player exists but its `rank` is `-1`, then the score is not visible on the public leaderboard. We can adjust our UI accordingly, as well as guide the player to their profile to adjust their privacy settings.
 
 ```dart
 final score = await Leaderboards.getPlayerScoreObject(
@@ -174,6 +203,7 @@ final score = await Leaderboards.getPlayerScoreObject(
 );
 
 if (score != null && score.rank == -1) {
-  Player.viewProfile();
-} 
+  // Opens the player's Play Games profile, where they can change the setting.
+  await Player.viewProfile();
+}
 ```
