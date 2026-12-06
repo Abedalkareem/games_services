@@ -1,0 +1,46 @@
+name: "Sync master"
+
+# After a release is tagged on develop (tags like 5.4.2), open a pull request
+# from develop to master so master always matches the latest release.
+# The pull request still needs to be merged by hand.
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  open-pr:
+    name: Open develop → master pull request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Open the pull request if master is behind
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          behind=$(git rev-list --count origin/master..origin/develop)
+          if [ "$behind" -eq 0 ]; then
+            echo "master already has everything on develop."
+            exit 0
+          fi
+
+          existing=$(gh pr list --base master --head develop --state open --json url --jq '.[0].url')
+          if [ -n "$existing" ]; then
+            echo "A sync pull request is already open: $existing"
+            exit 0
+          fi
+
+          title="Sync master with develop${TAG:+ ($TAG)}"
+          body="Brings master up to date with develop${TAG:+ after the $TAG release}: $behind commit(s).
+
+          Opened automatically by the Sync master workflow. PR Checks don't run on pull requests opened by GitHub Actions; develop already passed them."
+          gh pr create --base master --head develop --title "$title" --body "$body"
