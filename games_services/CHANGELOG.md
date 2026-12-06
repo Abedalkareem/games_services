@@ -1,3 +1,7 @@
+## 5.4.2
+
+- Docs: fix the agent skill install command. `dart run skills@ get -p games_services` only lists the skill; add `--all` to install it.
+
 ## 5.4.1
 
 - Add the `games-services-integration` agent skill, which teaches coding agents how to set up and use the plugin. Install it with `dart run skills@ get -p games_services --all`.
