@@ -97,11 +97,13 @@ There is also a [written tutorial](https://lp3.medium.com/add-game-center-play-g
 
 ## Using an AI coding agent?
 
-games_services comes with an [agent skill](https://dart.dev/tools/pub/package-skills) that teaches coding agents (Claude Code, Cursor, Copilot, Codex, Gemini and others) how to set up and use the plugin: native setup, sign-in, platform-only calls and error codes. From version 5.4.1, install it in your app with:
+games_services comes with an [agent skill](https://dart.dev/tools/pub/package-skills) that teaches coding agents (Claude Code, Cursor, Copilot, Codex, Gemini and others) how to set up and use the plugin: native setup, sign-in, platform-only calls and error codes. From version 5.4.1, install it by running this in your app's folder:
 
 ```console
-dart run skills@ get -p games_services
+dart run skills@ get -p games_services --all
 ```
+
+If the tool can't tell which agent you use, add `--agent` with one of `claude`, `cursor`, `copilot`, `codex`, `cline`, `antigravity`, `opencode` or `generic`.
 
 ## Screenshots
 
