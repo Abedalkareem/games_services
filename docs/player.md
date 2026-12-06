@@ -56,7 +56,7 @@ final isCommunicationRestricted =
 
 ## View the player's profile
 
-Show the platform profile UI for the signed-in player. Supported on Android, iOS 18.0+ and macOS 15.0+.
+Show the platform profile UI for the signed-in player. Supported on Android, iOS and macOS.
 
 ```dart
 await Player.viewProfile();

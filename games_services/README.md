@@ -95,6 +95,14 @@ await Leaderboards.showLeaderboards();
 
 There is also a [written tutorial](https://lp3.medium.com/add-game-center-play-games-features-to-your-flutter-game-621858698dcb) and a full [example app](https://github.com/Abedalkareem/games_services/tree/develop/games_services/example).
 
+## Using an AI coding agent?
+
+games_services comes with an [agent skill](https://dart.dev/tools/pub/package-skills) that teaches coding agents (Claude Code, Cursor, Copilot, Codex, Gemini and others) how to set up and use the plugin: native setup, sign-in, platform-only calls and error codes. From version 5.4.1, install it in your app with:
+
+```console
+dart run skills@ get -p games_services
+```
+
 ## Screenshots
 
 | iOS | Android | macOS |
