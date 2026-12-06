@@ -1,4 +1,4 @@
-## Unreleased
+## 5.4.1
 
 - Add the `games-services-integration` agent skill, which teaches coding agents how to set up and use the plugin. Install it with `dart run skills@ get -p games_services`.
 - Docs: match the 5.4.0 API and refresh the README.
