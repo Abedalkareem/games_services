@@ -1,6 +1,6 @@
 name: games_services
-description: A new Flutter plugin to support game center and google play games services.
-version: 5.4.2
+description: Game Center, Google Play Games and Windows (Steam, PlayFab) achievements, leaderboards, saved games and friends for Flutter.
+version: 5.5.0
 homepage: https://github.com/Abedalkareem/games_services
 repository: https://github.com/Abedalkareem/games_services
 issue_tracker: https://github.com/Abedalkareem/games_services/issues
@@ -13,12 +13,18 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # Local development uses ../games_services_platform_interface through
-  # pubspec_overrides.yaml, which is not published.
-  games_services_platform_interface: ^5.4.0
-  
+  # Local development uses ../games_services_platform_interface and
+  # ../games_services_windows through pubspec_overrides.yaml, which is not
+  # published.
+  games_services_platform_interface: ^5.5.0
+  games_services_windows: ^5.5.0
+
 dev_dependencies:
-  flutter_lints: ^6.0.0  
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  plugin_platform_interface: ^2.1.8
+
 flutter:
   plugin:
     platforms:
@@ -31,3 +37,5 @@ flutter:
       macos:
         pluginClass: SwiftGamesServicesPlugin
         sharedDarwinSource: true
+      windows:
+        default_package: games_services_windows

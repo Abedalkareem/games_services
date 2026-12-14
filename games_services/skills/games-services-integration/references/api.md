@@ -1,6 +1,6 @@
 # games_services API reference
 
-Every method is static and returns a `Future` unless noted. "All" means Android, iOS and macOS. Calls that need a signed-in player throw `PlatformException(code: 'not_authenticated')` without one.
+Every method is static and returns a `Future` unless noted. "All" means Android, iOS and macOS. Windows works through Steam or PlayFab, chosen with `GamesServicesWindows.useSteam()` or `usePlayFab(...)`; see [Windows](#windows). Calls that need a signed-in player throw `PlatformException(code: 'not_authenticated')` without one.
 
 ## Contents
 
@@ -10,6 +10,7 @@ Every method is static and returns a `Future` unless noted. "All" means Android,
 - [Player](#player)
 - [SaveGame](#savegame)
 - [Friends](#friends)
+- [Windows](#windows)
 - [Models](#models)
 - [Error codes](#error-codes)
 
@@ -40,10 +41,10 @@ Every method is static and returns a `Future` unless noted. "All" means Android,
 
 | Member | Platforms | Notes |
 |---|---|---|
-| `showLeaderboards({String iOSLeaderboardID = "", String androidLeaderboardID = "", TimeScope timeScope = TimeScope.allTime, PlayerScope playerScope = PlayerScope.global})` → `String?` | All | Empty IDs show the list of all leaderboards. |
-| `loadLeaderboardScores({String iOSLeaderboardID = "", String androidLeaderboardID = "", bool playerCentered = false, required PlayerScope scope, required TimeScope timeScope, required int maxResults, bool forceRefresh = false, bool ignoreImages = false})` → `List<LeaderboardScoreData>?` | All | Failures use `LeaderboardScoresErrorCode` codes. `forceRefresh` is Android only. `ignoreImages` makes big pages much faster. |
-| `getPlayerScoreObject({String iOSLeaderboardID = "", String androidLeaderboardID = "", required PlayerScope scope, required TimeScope timeScope})` → `LeaderboardScoreData?` | All | `null` if the player has no score. On Android, `rank == -1` means the player's profile is private. |
-| `loadPreviousOccurrence({String iOSLeaderboardID = "", String androidLeaderboardID = "", required TimeScope timeScope})` → `LeaderboardScoreData?` | iOS 14+, macOS 11+ | The player's score from the previous occurrence of a recurring leaderboard. |
+| `showLeaderboards({String iOSLeaderboardID = "", String androidLeaderboardID = "", String windowsLeaderboardID = "", TimeScope timeScope = TimeScope.allTime, PlayerScope playerScope = PlayerScope.global})` → `String?` | All | Empty IDs show the list of all leaderboards. |
+| `loadLeaderboardScores({String iOSLeaderboardID = "", String androidLeaderboardID = "", String windowsLeaderboardID = "", bool playerCentered = false, required PlayerScope scope, required TimeScope timeScope, required int maxResults, bool forceRefresh = false, bool ignoreImages = false})` → `List<LeaderboardScoreData>?` | All | Failures use `LeaderboardScoresErrorCode` codes. `forceRefresh` is Android only. `ignoreImages` makes big pages much faster. |
+| `getPlayerScoreObject({String iOSLeaderboardID = "", String androidLeaderboardID = "", String windowsLeaderboardID = "", required PlayerScope scope, required TimeScope timeScope})` → `LeaderboardScoreData?` | All | `null` if the player has no score. On Android, `rank == -1` means the player's profile is private. |
+| `loadPreviousOccurrence({String iOSLeaderboardID = "", String androidLeaderboardID = "", String windowsLeaderboardID = "", required TimeScope timeScope})` → `LeaderboardScoreData?` | iOS 14+, macOS 11+ | The player's score from the previous occurrence of a recurring leaderboard. |
 | `submitScore({required Score score})` → `String?` | All | |
 
 ## Player
@@ -54,7 +55,7 @@ Every method is static and returns a `Future` unless noted. "All" means Android,
 | `getPlayerName()` → `String?` | All | Game Center alias on iOS/macOS. |
 | `getPlayerIconImage()` → `String?` | All | Base64. `null` after `signIn(ignoreImages: true)`. |
 | `getPlayerHiResImage()` → `String?` | All | Base64. |
-| `getPlayerScore({String iOSLeaderboardID = "", String androidLeaderboardID = ""})` → `int?` | All | |
+| `getPlayerScore({String iOSLeaderboardID = "", String androidLeaderboardID = "", String windowsLeaderboardID = ""})` → `int?` | All | |
 | `Future<bool?> isUnderage`, `isMultiplayerGamingRestricted`, `isPersonalizedCommunicationRestricted` | All | Getters. Always `false` on Android. |
 | `viewProfile()` → `String?` | All | The signed-in player's profile. |
 | `showAccessPoint(AccessPointLocation location)` → `String?` | iOS, macOS | `topLeading`, `topTrailing`, `bottomLeading`, `bottomTrailing`. |
@@ -87,10 +88,37 @@ iOS/macOS need `NSGKFriendListUsageDescription` in `Info.plist`.
 | `sendFriendRequest()` → `String?` | iOS 15+, macOS 12+ | |
 | `searchForPlayer()` → `PlayerData?` | Android | `null` if canceled. |
 
+## Windows
+
+Windows has no platform game service. Choose one before `GameAuth.signIn()` (the calls do nothing off Windows). `GamesServicesWindows` is in `package:games_services_windows/games_services_windows.dart`, which the app adds to its own `pubspec.yaml`.
+
+```dart
+GamesServicesWindows.useSteam();
+GamesServicesWindows.usePlayFab(titleId: 'ABCD1', sessionTicket: ticket);
+```
+
+Use `Achievement.windowsID` and `windowsLeaderboardID` (on `Score` and the leaderboard methods). An empty one throws `ArgumentError`.
+
+| Method | Steam | PlayFab |
+|---|---|---|
+| `GameAuth.getAuthCode` | Web API ticket | `not_supported` |
+| `Achievements.unlock`, `loadAchievements`, `resetAchievements` | Yes | Yes |
+| `Achievements.increment`, `setSteps` | Write an int32 stat named like `windowsID` | Yes (progress in user data) |
+| `Achievements.showAchievements` | Overlay | `not_supported` |
+| `Leaderboards.submitScore`, `loadLeaderboardScores`, `getPlayerScoreObject`, `Player.getPlayerScore` | Yes. The leaderboard must exist; scores are int32; best is kept; `timeScope` ignored | Yes. Leaderboards v2: a statistic and a leaderboard of the same name; `timeScope` ignored |
+| `Leaderboards.loadPreviousOccurrence` | `not_supported` | Yes |
+| `Leaderboards.showLeaderboards`, `SaveGame.showSavedGames` | `not_supported` | `not_supported` |
+| `SaveGame.saveGame`, `loadGame`, `deleteGame`, `getSavedGames` | Yes (Steam Cloud) | Yes (entity files, last write wins) |
+| `Friends.access`, `loadFriends` | Yes | Yes |
+| `Friends.showFriendsList`, `viewPlayerProfile` | Overlay | `not_supported` |
+| `Friends.searchForPlayer`, `sendFriendRequest`, `Player.showAccessPoint`, `hideAccessPoint`, `getPlayerHiResImage`, `GameAuth.fetchIdentityVerificationSignature` | `not_supported` | `not_supported` |
+
+Saved game names are 1 to 64 characters without `/`, `\` or `..`. PlayFab achievements are the title data key `achievements` (array of `id`, `name`, `description`, `totalSteps`, `lockedImage`, `unlockedImage`) with progress in the client-writable user data key `achievements_progress`. After `session_expired`, log in to PlayFab again, call `usePlayFab` with the new ticket, then `signIn`.
+
 ## Models
 
-- `Achievement({String androidID = "", String iOSID = "", double percentComplete = 100, bool showsCompletionBanner = true, int steps = 0})`
-- `Score({String? androidLeaderboardID, String? iOSLeaderboardID, int? value, String? token})`. `token` is stored with the score and returned as `LeaderboardScoreData.token`. On Android it's the score tag (up to 64 URL-safe characters). On Game Center it's the context and must be a whole number, such as `"42"`.
+- `Achievement({String androidID = "", String iOSID = "", String windowsID = "", double percentComplete = 100, bool showsCompletionBanner = true, int steps = 0})`
+- `Score({String? androidLeaderboardID, String? iOSLeaderboardID, String? windowsLeaderboardID, int? value, String? token})`. `token` is stored with the score and returned as `LeaderboardScoreData.token`. On Android it's the score tag (up to 64 URL-safe characters). On Game Center it's the context and must be a whole number, such as `"42"`.
 - `PlayerData`: `playerID`, `displayName`, `iconImage` (base64), `teamPlayerID`, `isUnderage`, `isMultiplayerGamingRestricted`, `isPersonalizedCommunicationRestricted`.
 - `AchievementItemData`: `id`, `name`, `description`, `lockedImage`, `unlockedImage` (base64), `completedSteps`, `totalSteps`, `unlocked`.
 - `LeaderboardScoreData`: `rank`, `displayScore`, `rawScore`, `timestampMillis`, `scoreHolder` (`PlayerData`), `token`.
@@ -107,5 +135,7 @@ Errors are `PlatformException`s from `package:flutter/services.dart`. Compare `c
 - **Player:** `failed_to_get_player_profile_image`, `failed_to_load_player`
 - **Saved games:** `failed_to_save_game`, `failed_to_load_game`, `failed_to_delete_saved_game`, `failed_to_get_saved_games`, `failed_to_show_saved_games` (Android)
 - **Friends:** `failed_to_load_friends`, `friends_list_access_denied` (Android), `missing_description_key` (iOS/macOS), `failed_to_send_friend_request` (iOS/macOS), `failed_to_launch_player_search` (Android)
+
+- **Windows** (`GamesServicesWindowsErrorCode`): `no_service_selected` (no `useSteam`/`usePlayFab` yet), `not_supported` (the service lacks the method), `not_signed_in` (call `signIn` first), `session_expired` (PlayFab ticket rejected), `steam_not_running` (Steam client not running or not signed in), `steam_dll_missing` (`steam_api64.dll` missing or older than SDK 1.65), `not_found` (achievement, stat or save does not exist; a missing leaderboard is `not_found` on Steam only, PlayFab gives `request_failed`), `request_failed` (Steam or PlayFab call failed). Bad arguments throw `ArgumentError`.
 
 Calling a method that a platform doesn't implement throws `MissingPluginException`.

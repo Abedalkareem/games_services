@@ -1,0 +1,5 @@
+# Use the platform interface from this repository during development.
+# Not published to pub.dev.
+dependency_overrides:
+  games_services_platform_interface:
+    path: ../games_services_platform_interface

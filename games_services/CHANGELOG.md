@@ -1,3 +1,8 @@
+## 5.5.0
+
+- Add Windows support through the new `games_services_windows` package (Steam and PlayFab), which is now the default Windows implementation.
+- Add `windowsLeaderboardID` to `showLeaderboards`, `loadLeaderboardScores`, `getPlayerScoreObject`, `loadPreviousOccurrence` and `getPlayerScore`.
+
 ## 5.4.2
 
 - Docs: fix the agent skill install command. `dart run skills@ get -p games_services` only lists the skill; add `--all` to install it.

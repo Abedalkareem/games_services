@@ -5,7 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:games_services/games_services.dart';
 
-void main() => runApp(const App());
+import 'windows_setup.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isWindows) await setUpWindowsService();
+  runApp(const App());
+}
 
 class App extends StatefulWidget {
   const App({super.key});
@@ -38,6 +44,14 @@ class AppState extends State<App> {
               child: Center(
                 child: Column(
                   children: [
+                    if (windowsSetupError != null)
+                      Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                          windowsSetupError!,
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                      ),
                     Padding(
                       padding: const EdgeInsets.all(20),
                       child: Image.asset("assets/logo.png", width: 200),
@@ -67,7 +81,16 @@ class AppState extends State<App> {
                                       )
                                     else
                                       CircleAvatar(
-                                        child: Text(player.displayName[0]),
+                                        child: Text(
+                                          player.displayName.isEmpty
+                                              ? '?'
+                                              : String.fromCharCode(
+                                                  player
+                                                      .displayName
+                                                      .runes
+                                                      .first,
+                                                ),
+                                        ),
                                       ),
                                     const SizedBox(width: 16.0),
                                     Expanded(
@@ -136,7 +159,7 @@ class AppState extends State<App> {
                                         ElevatedButton(
                                           onPressed: _incrementAchievement,
                                           child: const Text(
-                                            'Increment Achievement (Android only)',
+                                            'Increment Achievement (Android, Windows)',
                                           ),
                                         ),
                                         ElevatedButton(
@@ -183,6 +206,10 @@ class AppState extends State<App> {
                                           child: const Text('Save game'),
                                         ),
                                         ElevatedButton(
+                                          onPressed: _saveTenGames,
+                                          child: const Text('Save 10 games'),
+                                        ),
+                                        ElevatedButton(
                                           onPressed: _loadGame,
                                           child: const Text('Load game'),
                                         ),
@@ -222,13 +249,16 @@ class AppState extends State<App> {
   }
 
   void _getPlayerScore() async {
-    final result = await Player.getPlayerScore();
+    final result = await Player.getPlayerScore(
+      windowsLeaderboardID: "Feet Traveled",
+    );
     print(result);
   }
 
   void _getPlayerScoreObject() async {
     final result = await Leaderboards.getPlayerScoreObject(
       iOSLeaderboardID: "ios_leaderboard_id",
+      windowsLeaderboardID: "Feet Traveled",
       androidLeaderboardID: "android_leaderboard_id",
       scope: PlayerScope.global,
       timeScope: TimeScope.allTime,
@@ -239,6 +269,7 @@ class AppState extends State<App> {
   void _loadPreviousOccurrence() async {
     final result = await Leaderboards.loadPreviousOccurrence(
       iOSLeaderboardID: "ios_leaderboard_id",
+      windowsLeaderboardID: "Feet Traveled",
       androidLeaderboardID: "android_leaderboard_id",
       timeScope: TimeScope.allTime,
     );
@@ -273,7 +304,12 @@ class AppState extends State<App> {
 
   void _incrementAchievement() async {
     final result = await Achievements.increment(
-      achievement: Achievement(androidID: 'android_id', steps: 50),
+      // Windows: Spacewar's `NumGames` stat (a Steam stat, not an achievement).
+      achievement: Achievement(
+        androidID: 'android_id',
+        windowsID: 'NumGames',
+        steps: 50,
+      ),
     );
     print(result);
   }
@@ -283,6 +319,7 @@ class AppState extends State<App> {
       achievement: Achievement(
         androidID: 'android_id',
         iOSID: 'ios_id',
+        windowsID: 'ACH_WIN_ONE_GAME',
         percentComplete: 100,
       ),
     );
@@ -297,6 +334,7 @@ class AppState extends State<App> {
   void _loadLeaderboardScores() async {
     final result = await Leaderboards.loadLeaderboardScores(
       iOSLeaderboardID: "ios_leaderboard_id",
+      windowsLeaderboardID: "Feet Traveled",
       androidLeaderboardID: "android_leaderboard_id",
       scope: PlayerScope.global,
       timeScope: TimeScope.allTime,
@@ -310,6 +348,7 @@ class AppState extends State<App> {
       score: Score(
         androidLeaderboardID: 'android_leaderboard_id',
         iOSLeaderboardID: 'ios_leaderboard_id',
+        windowsLeaderboardID: 'Feet Traveled',
         value: 5,
       ),
     );
@@ -320,6 +359,7 @@ class AppState extends State<App> {
     final result = await Leaderboards.showLeaderboards(
       androidLeaderboardID: 'android_leaderboard_id',
       iOSLeaderboardID: 'ios_leaderboard_id',
+      windowsLeaderboardID: 'Feet Traveled',
     );
     print(result);
   }
@@ -353,6 +393,18 @@ class AppState extends State<App> {
       playedTime: const Duration(minutes: 42),
     );
     print(result);
+  }
+
+  void _saveTenGames() async {
+    for (var i = 1; i <= 10; i++) {
+      await SaveGame.saveGame(
+        data: jsonEncode(GameData(i, "sword").toJson()),
+        name: "slot$i",
+        description: "Test save number $i with a description",
+        playedTime: Duration(minutes: i),
+      );
+    }
+    print('Saved 10 games');
   }
 
   void _loadGame() async {

@@ -7,7 +7,7 @@
 
 <p align="center">
   <b>Game Center and Google Play Games Services for Flutter, with one Dart API.</b><br>
-  Sign-in, achievements, leaderboards, cloud saves and friends on Android, iOS and macOS.
+  Sign-in, achievements, leaderboards, cloud saves and friends on Android, iOS and macOS, plus Steam and PlayFab on Windows.
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
   <a href="https://pub.dev/packages/games_services/score"><img src="https://img.shields.io/pub/likes/games_services" alt="pub likes"></a>
   <a href="https://pub.dev/packages/games_services/score"><img src="https://img.shields.io/pub/points/games_services" alt="pub points"></a>
   <a href="https://pub.dev/packages/games_services"><img src="https://img.shields.io/pub/dm/games_services" alt="downloads"></a>
-  <img src="https://img.shields.io/badge/platform-android%20%7C%20ios%20%7C%20macos-blue" alt="platforms">
+  <img src="https://img.shields.io/badge/platform-android%20%7C%20ios%20%7C%20macos%20%7C%20windows-blue" alt="platforms">
   <a href="https://github.com/Abedalkareem/games_services/blob/develop/games_services/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
@@ -28,26 +28,26 @@
 
 ## Features
 
-| Feature | Android | iOS | macOS |
-|---|:---:|:---:|:---:|
-| Sign-in and player stream | ✅ | ✅ | ✅ |
-| Player info (ID, name, avatar) | ✅ | ✅ | ✅ |
-| Show, load and unlock achievements | ✅ | ✅ | ✅ |
-| Incremental achievements (increment, set steps) | ✅ | | |
-| Reset achievements | | ✅ | ✅ |
-| Show leaderboards, load scores, submit scores | ✅ | ✅ | ✅ |
-| Player score and rank | ✅ | ✅ | ✅ |
-| Previous score occurrence | | ✅ | ✅ |
-| Cloud saved games (save, load, list, delete) | ✅ | ✅ | ✅ |
-| Saved game picker, cover image and metadata | ✅ | | |
-| Friends list and player profiles | ✅ | ✅ | ✅ |
-| Friends list UI and friend requests | | ✅ | ✅ |
-| Player search | ✅ | | |
-| Game Center access point | | ✅ | ✅ |
-| Server auth code (for Firebase or your backend) | ✅ | | |
-| Identity verification signature | | ✅ | ✅ |
+| Feature | Android | iOS | macOS | Windows |
+|---|:---:|:---:|:---:|:---:|
+| Sign-in and player stream | ✅ | ✅ | ✅ | ✅ |
+| Player info (ID, name, avatar) | ✅ | ✅ | ✅ | ✅ |
+| Show, load and unlock achievements | ✅ | ✅ | ✅ | ✅ |
+| Incremental achievements (increment, set steps) | ✅ | | | ✅ |
+| Reset achievements | | ✅ | ✅ | ✅ |
+| Show leaderboards, load scores, submit scores | ✅ | ✅ | ✅ | load and submit |
+| Player score and rank | ✅ | ✅ | ✅ | ✅ |
+| Previous score occurrence | | ✅ | ✅ | PlayFab |
+| Cloud saved games (save, load, list, delete) | ✅ | ✅ | ✅ | ✅ |
+| Saved game picker, cover image and metadata | ✅ | | | no picker |
+| Friends list and player profiles | ✅ | ✅ | ✅ | ✅ |
+| Friends list UI and friend requests | | ✅ | ✅ | Steam overlay |
+| Player search | ✅ | | | |
+| Game Center access point | | ✅ | ✅ | |
+| Server auth code (for Firebase or your backend) | ✅ | | | Steam |
+| Identity verification signature | | ✅ | ✅ | |
 
-Requires iOS 14.0+ and macOS 11.0+. Some features need newer versions; the [docs](#documentation) list them.
+Requires iOS 14.0+ and macOS 11.0+. On Windows you choose [Steam or PlayFab](https://github.com/Abedalkareem/games_services/blob/develop/docs/windows.md) in code; the Windows column shows what at least one of them supports. Some features need newer versions; the [docs](#documentation) list them.
 
 ## Installing
 
@@ -83,6 +83,8 @@ await Achievements.unlock(
 await Leaderboards.showLeaderboards();
 ```
 
+On Windows, pick Steam or PlayFab once at startup and pass the Windows IDs (`windowsID`, `windowsLeaderboardID`) next to the others. See the [Windows guide](https://github.com/Abedalkareem/games_services/blob/develop/docs/windows.md).
+
 ## Documentation
 
 | Page | What it covers |
@@ -92,6 +94,7 @@ await Leaderboards.showLeaderboards();
 | [Player](https://github.com/Abedalkareem/games_services/blob/develop/docs/player.md) | Player ID, name, avatar, score, restrictions, access point |
 | [Save and load games](https://github.com/Abedalkareem/games_services/blob/develop/docs/save_load_game.md) | Cloud saves, cover images, the saved game picker |
 | [Friends](https://github.com/Abedalkareem/games_services/blob/develop/docs/friends.md) | Friends list, profiles, friend requests, player search |
+| [Windows](https://github.com/Abedalkareem/games_services/blob/develop/docs/windows.md) | Steam and PlayFab setup, method support, error codes |
 
 There is also a [written tutorial](https://lp3.medium.com/add-game-center-play-games-features-to-your-flutter-game-621858698dcb) and a full [example app](https://github.com/Abedalkareem/games_services/tree/develop/games_services/example).
 

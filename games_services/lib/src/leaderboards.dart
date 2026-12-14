@@ -11,14 +11,20 @@ abstract class Leaderboards {
   ///
   /// The `timeScope` parameter allows you to specify the time range for the leaderboard scores.
   /// The `playerScope` parameter allows you to specify whether to show global scores or just the player's friends.
+  ///
+  /// [iOSLeaderboardID] is the leaderboard ID for Game Center, [androidLeaderboardID]
+  /// the one for Google Play Games and [windowsLeaderboardID] the one for Windows
+  /// (Steam leaderboard name or PlayFab statistic name).
   static Future<String?> showLeaderboards({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     TimeScope timeScope = TimeScope.allTime,
     PlayerScope playerScope = PlayerScope.global,
   }) => GamesServicesPlatform.instance.showLeaderboards(
     iOSLeaderboardID: iOSLeaderboardID,
     androidLeaderboardID: androidLeaderboardID,
+    windowsLeaderboardID: windowsLeaderboardID,
     timeScope: timeScope,
     playerScope: playerScope,
   );
@@ -39,6 +45,7 @@ abstract class Leaderboards {
   static Future<List<LeaderboardScoreData>?> loadLeaderboardScores({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     bool playerCentered = false,
     required PlayerScope scope,
     required TimeScope timeScope,
@@ -48,6 +55,7 @@ abstract class Leaderboards {
   }) async {
     final response = await GamesServicesPlatform.instance.loadLeaderboardScores(
       androidLeaderboardID: androidLeaderboardID,
+      windowsLeaderboardID: windowsLeaderboardID,
       iOSLeaderboardID: iOSLeaderboardID,
       playerCentered: playerCentered,
       scope: scope,
@@ -65,15 +73,19 @@ abstract class Leaderboards {
     return null;
   }
 
-  /// Get leaderboard score data for the current player
+  /// Get leaderboard score data for the current player.
+  /// Pass the leaderboard ID for each platform you support, including
+  /// [windowsLeaderboardID] for Windows (Steam/PlayFab).
   static Future<LeaderboardScoreData?> getPlayerScoreObject({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     required PlayerScope scope,
     required TimeScope timeScope,
   }) async {
     final response = await GamesServicesPlatform.instance.getPlayerScoreObject(
       androidLeaderboardID: androidLeaderboardID,
+      windowsLeaderboardID: windowsLeaderboardID,
       iOSLeaderboardID: iOSLeaderboardID,
       scope: scope,
       timeScope: timeScope,
@@ -88,14 +100,17 @@ abstract class Leaderboards {
   /// This is useful for tracking score progression over time.
   ///
   /// Currently only supported on iOS 14.0+ and macOS 11.0+.
+  /// [windowsLeaderboardID] is the Windows (Steam/PlayFab) leaderboard ID.
   static Future<LeaderboardScoreData?> loadPreviousOccurrence({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     required TimeScope timeScope,
   }) async {
     final response = await GamesServicesPlatform.instance
         .loadPreviousOccurrence(
           androidLeaderboardID: androidLeaderboardID,
+          windowsLeaderboardID: windowsLeaderboardID,
           iOSLeaderboardID: iOSLeaderboardID,
           timeScope: timeScope,
         );
@@ -111,6 +126,7 @@ abstract class Leaderboards {
   /// [Score] takes three parameters:
   /// [androidLeaderboardID] the leaderboard ID for Google Play Games.
   /// [iOSLeaderboardID] the leaderboard ID for Game Center.
+  /// [windowsLeaderboardID] the leaderboard ID for Windows (Steam/PlayFab).
   /// [value] the score.
   static Future<String?> submitScore({required Score score}) =>
       GamesServicesPlatform.instance.submitScore(score: score);

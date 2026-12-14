@@ -67,12 +67,15 @@ abstract class Player {
       );
 
   /// Get the current player's score for a specific leaderboard.
+  /// [windowsLeaderboardID] is the Windows (Steam/PlayFab) leaderboard ID.
   static Future<int?> getPlayerScore({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
   }) => GamesServicesPlatform.instance.getPlayerScore(
     iOSLeaderboardID: iOSLeaderboardID,
     androidLeaderboardID: androidLeaderboardID,
+    windowsLeaderboardID: windowsLeaderboardID,
   );
 
   /// Check if the current player is underage (always false on Android).

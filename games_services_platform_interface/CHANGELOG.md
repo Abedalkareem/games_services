@@ -1,3 +1,8 @@
+## 5.5.0
+
+- Add Windows IDs (`windowsID`, `windowsLeaderboardID`) and `Device.isPlatformWindows`.
+- Export `Device` from `package:games_services_platform_interface/device.dart`.
+
 ## 5.4.0
 
 - Add the friends operations: `showFriendsList`, `friendsAccess`, `loadFriends`, `viewPlayerProfile`, `searchForPlayer` and `sendFriendRequest`. (#216)

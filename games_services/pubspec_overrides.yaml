@@ -3,3 +3,5 @@
 dependency_overrides:
   games_services_platform_interface:
     path: ../games_services_platform_interface
+  games_services_windows:
+    path: ../games_services_windows

@@ -76,6 +76,7 @@ abstract class GamesServicesPlatform extends PlatformInterface {
   Future<String?> showLeaderboards({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     TimeScope timeScope = TimeScope.allTime,
     PlayerScope playerScope = PlayerScope.global,
   }) async {
@@ -101,6 +102,7 @@ abstract class GamesServicesPlatform extends PlatformInterface {
   Future<String?> loadLeaderboardScores({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     bool playerCentered = false,
     required PlayerScope scope,
     required TimeScope timeScope,
@@ -116,6 +118,7 @@ abstract class GamesServicesPlatform extends PlatformInterface {
   Future<String?> getPlayerScoreObject({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     required PlayerScope scope,
     required TimeScope timeScope,
   }) => throw UnimplementedError(_unimplementedMessage);
@@ -124,10 +127,12 @@ abstract class GamesServicesPlatform extends PlatformInterface {
   /// Returns the score data that precedes the player's current best score.
   /// [iOSLeaderboardID] the leaderboard ID for Game Center.
   /// [androidLeaderboardID] the leaderboard ID for Google Play Games.
+  /// [windowsLeaderboardID] the leaderboard ID for Windows (Steam/PlayFab).
   /// [timeScope] the time scope for the leaderboard.
   Future<String?> loadPreviousOccurrence({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     required TimeScope timeScope,
   }) => throw UnimplementedError(_unimplementedMessage);
 
@@ -135,6 +140,7 @@ abstract class GamesServicesPlatform extends PlatformInterface {
   Future<int?> getPlayerScore({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
   }) => throw UnimplementedError(_unimplementedMessage);
 
   /// Sign the user into Game Center or Google Play Games. This must be called before
