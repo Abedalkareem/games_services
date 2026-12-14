@@ -100,11 +100,13 @@ class GamesServices {
   static Future<String?> showLeaderboards({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     TimeScope timeScope = TimeScope.allTime,
     PlayerScope playerScope = PlayerScope.global,
   }) => Leaderboards.showLeaderboards(
     iOSLeaderboardID: iOSLeaderboardID,
     androidLeaderboardID: androidLeaderboardID,
+    windowsLeaderboardID: windowsLeaderboardID,
     timeScope: timeScope,
     playerScope: playerScope,
   );
@@ -125,6 +127,7 @@ class GamesServices {
   static Future<List<LeaderboardScoreData>?> loadLeaderboardScores({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     bool playerCentered = false,
     required PlayerScope scope,
     required TimeScope timeScope,
@@ -134,6 +137,7 @@ class GamesServices {
   }) => Leaderboards.loadLeaderboardScores(
     iOSLeaderboardID: iOSLeaderboardID,
     androidLeaderboardID: androidLeaderboardID,
+    windowsLeaderboardID: windowsLeaderboardID,
     playerCentered: playerCentered,
     scope: scope,
     timeScope: timeScope,
@@ -146,6 +150,7 @@ class GamesServices {
   /// [Score] takes three parameters:
   /// [Score.androidID] the leaderboard ID for Google Play Games.
   /// [Score.iOSID] the leaderboard ID for Game Center.
+  /// [Score.windowsLeaderboardID] the leaderboard ID for Windows (Steam/PlayFab).
   /// [Score.value] the score.
   static Future<String?> submitScore({required Score score}) =>
       Leaderboards.submitScore(score: score);
@@ -155,12 +160,15 @@ class GamesServices {
   static Future<String?> getPlayerID() => Player.getPlayerID();
 
   /// Get the current player's score for a specific leaderboard.
+  /// [windowsLeaderboardID] is the Windows (Steam/PlayFab) leaderboard ID.
   static Future<int?> getPlayerScore({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
   }) => Player.getPlayerScore(
     iOSLeaderboardID: iOSLeaderboardID,
     androidLeaderboardID: androidLeaderboardID,
+    windowsLeaderboardID: windowsLeaderboardID,
   );
 
   /// Get the current player's name.
