@@ -35,7 +35,7 @@ Important: the example app has no result screen. Every button prints its result 
    ```
    Expected: the build finishes (the first build takes a few minutes) and a window "Games Services plugin example" opens with the logo and a **Sign In** button. No red text above the logo. A pubspec or CMake error here means stop and send it (see the end).
 8. Click **Sign In**.
-   Expected: the button is replaced by your Steam avatar (or a circle with your first letter if no avatar loads), and the text `playerID: <your 17 digit SteamID>` and `displayName: <your Steam name>`. The console prints the signed in player. The buttons (Show Achievements, Submit Score and so on) appear.
+   Expected: the button is replaced by your Steam avatar (or a circle with your first letter if no avatar loads), and the text `playerID: <your 17 digit SteamID>` and `displayName: <your Steam name>`. The console prints the signed in player. The buttons (Show Achievements, Submit Score and so on) appear. The name comes from the plugin's player stream (the same stream `GameAuth.isSignedIn` and `Player.getPlayerName` use), so also confirm nothing hangs: the window must not stay on the Sign In button or a spinner.
    If it fails: `steam_dll_missing` means the dll is missing or older than SDK 1.65 (re-do step 4, then `flutter clean` and run again). `steam_not_running` means Steam is not running or not signed in.
 9. Click **Unlock Achievement** (unlocks `ACH_WIN_ONE_GAME`).
    Expected: console prints `true`. Steam may show the "achievement unlocked" popup in the corner.
@@ -43,7 +43,7 @@ Important: the example app has no result screen. Every button prints its result 
     Expected: the console prints a list of Spacewar achievements. `ACH_WIN_ONE_GAME` shows as completed (`completedSteps` 1, `totalSteps` 1) and the others as not completed.
 11. Click **Show Achievements**.
     Expected: the Steam overlay opens on the achievements page. (If nothing opens, the overlay may be off: Steam > Settings > In Game > "Enable the Steam Overlay while in-game". Also note that overlays over a Flutter window can be flaky, so tell me what you see.)
-12. Click **Increment Achievement (Android only)**. On Windows it writes the Steam stat `NumGames` by 50 (the button label is the old Android wording).
+12. Click **Increment Achievement (Android, Windows)**. On Windows it writes the Steam stat `NumGames` by 50.
     Expected: console prints `true`. If you get `not_found`, the stat name is wrong for Spacewar, see step 21.
 13. Click **Submit Score** (submits 5 to the leaderboard `Feet Traveled`).
     Expected: console prints `true`.
@@ -110,10 +110,10 @@ Known limits for part A, not failures: Steam has no leaderboard screen (`not_sup
     Optional: add `--dart-define=PLAYFAB_CUSTOM_ID=my-test-id` to use your own test account. Without it the example logs in as the custom ID `games-services-example` (created on first login).
     Expected: the window opens with a **Sign In** button and no red text. Red text "PlayFab login failed" means the Title ID is wrong or custom login is off. Send me the text. The Steam dll and Steam client are not needed for this part.
 29. Click **Sign In**.
-    Expected: the window shows a circle with the first letter of a name (PlayFab players have no avatar by default), `playerID` (a PlayFab ID) and `displayName`. A new account may have a null or empty display name: send me what you see.
+    Expected: the window shows a circle with the first letter of a name (PlayFab players have no avatar by default, an empty name shows `?`), `playerID` (the PlayFab entity ID, the same ID leaderboard rows carry) and `displayName`. The player name must show and nothing may hang (the window must not stay on the Sign In button). A new account may have a null or empty display name: send me what you see.
 30. Click **Unlock Achievement**, then **Load Achievement**.
     Expected: Unlock prints `true`. Load prints the two achievements from step 27: `ACH_WIN_ONE_GAME` completed (1 of 1), `NumGames` 0 of 50.
-31. Click **Increment Achievement (Android only)**.
+31. Click **Increment Achievement (Android, Windows)**.
     Expected: prints `true`. **Load Achievement** now shows `NumGames` 50 of 50 (increment of 50, clamped to the total).
 32. Click **Submit Score**, then **Load Leaderboard Scores**.
     Expected: Submit prints `true`. Load prints a list with your entry: score 5, rank 1 (PlayFab ranks start at 0 or 1, tell me which you see). The leaderboard may take a few seconds to show a new score: retry once after 10 seconds before reporting.
@@ -127,9 +127,13 @@ Known limits for part A, not failures: Steam has no leaderboard screen (`not_sup
     Expected: Save prints `true`. Get saved games prints one save `slot1` with description and played time (42 minutes). Load game prints `Player progress 96` and `Player weapon sword`.
 37. Click **Delete saved game**, then **Get saved games**.
     Expected: Delete prints `true`, then an empty list.
+37a. Click **Save 10 games** (saves `slot1` to `slot10`, each with a description), then **Get saved games**.
+    Expected: Save 10 games prints `Saved 10 games`, and Get saved games lists all 10 saves with their descriptions. This checks the saved games index (stored as an entity file) holds ten saves. Report any missing entry or error.
 38. Click **Reset Achievement**, then **Load Achievement**.
     Expected: Reset prints `true`. Both achievements show 0 progress.
 39. Close the app.
+
+Switching services in one run (Steam, then PlayFab, then Steam again) is not covered: the example picks one service at start-up from `GS_WINDOWS_SERVICE`, so it cannot switch. Re-initialising Steam in the same process after a switch is therefore unverified. If you build an app that switches, report if `signIn` fails after switching back to Steam.
 
 ## If something fails, send me
 
