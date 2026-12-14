@@ -1,0 +1,48 @@
+name: "Windows CI"
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Test and build on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+      - name: Test platform interface
+        shell: bash
+        working-directory: games_services_platform_interface
+        run: |
+          flutter pub get
+          flutter test
+      - name: Test Windows implementation
+        shell: bash
+        working-directory: games_services_windows
+        run: |
+          flutter pub get
+          flutter test
+      - name: Analyze Windows implementation
+        shell: bash
+        working-directory: games_services_windows
+        run: |
+          flutter pub get
+          flutter analyze
+      - name: Test games_services
+        shell: bash
+        working-directory: games_services
+        run: |
+          flutter pub get
+          flutter test
+      - name: Build example for Windows
+        shell: bash
+        working-directory: games_services/example
+        run: |
+          flutter pub get
+          flutter build windows --debug
