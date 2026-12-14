@@ -1,9 +1,174 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:games_services_platform_interface/models.dart';
+
+import '../errors.dart';
 import '../windows_service.dart';
+import 'playfab_achievements.dart';
+import 'playfab_client.dart';
 
-/// PlayFab backed service. Filled in by later tasks.
+const _profileConstraints = {
+  'ShowDisplayName': true,
+  'ShowAvatarUrl': true,
+};
+
+/// PlayFab backed service. The game signs the player in and passes the
+/// session ticket through [PlayFabClient]; this class never logs in.
 class PlayFabService extends WindowsService {
-  PlayFabService({required this.titleId, required this.sessionTicket});
+  PlayFabService({required PlayFabClient client})
+    : _client = client,
+      _achievements = PlayFabAchievements(client);
 
-  final String titleId;
-  final String sessionTicket;
+  final PlayFabClient _client;
+  final PlayFabAchievements _achievements;
+  final StreamController<PlayerData?> _player =
+      StreamController<PlayerData?>.broadcast();
+
+  bool _signedIn = false;
+  bool _hasPlayer = false;
+  PlayerData? _latest;
+
+  /// Replays the latest value to new listeners.
+  @override
+  Stream<PlayerData?> get player async* {
+    if (_hasPlayer) yield _latest;
+    yield* _player.stream;
+  }
+
+  void _emit(PlayerData? value) {
+    _hasPlayer = true;
+    _latest = value;
+    if (!_player.isClosed) _player.add(value);
+  }
+
+  /// Runs [call] after sign-in. A rejected ticket signs the player out.
+  Future<T> _signedInCall<T>(Future<T> Function() call) async {
+    if (!_signedIn) {
+      throw windowsError(
+        GamesServicesWindowsErrorCode.notSignedIn,
+        'Call signIn() first.',
+      );
+    }
+    try {
+      return await call();
+    } on PlatformException catch (e) {
+      if (e.code == GamesServicesWindowsErrorCode.sessionExpired) {
+        _signedIn = false;
+        _emit(null);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<String?> signIn({bool ignoreImages = false}) async {
+    final Map<String, dynamic> data;
+    try {
+      data = await _client.client('/Client/GetPlayerProfile', {
+        'ProfileConstraints': {
+          'ShowDisplayName': true,
+          'ShowAvatarUrl': true,
+        },
+      });
+    } on PlatformException catch (e) {
+      if (e.code == GamesServicesWindowsErrorCode.sessionExpired) {
+        _signedIn = false;
+        _emit(null);
+      }
+      rethrow;
+    }
+    final profile = (data['PlayerProfile'] as Map?)?.cast<String, dynamic>();
+    final id = profile?['PlayerId'] as String?;
+    if (profile == null || id == null) {
+      throw windowsError(
+        GamesServicesWindowsErrorCode.requestFailed,
+        'GetPlayerProfile returned no player profile.',
+      );
+    }
+    final avatarUrl = profile['AvatarUrl'] as String?;
+    String? icon;
+    if (!ignoreImages && avatarUrl != null && avatarUrl.isNotEmpty) {
+      icon = base64Encode(await _client.downloadBytes(avatarUrl));
+    }
+    _signedIn = true;
+    final player = PlayerData(
+      playerID: id,
+      displayName: (profile['DisplayName'] as String?) ?? '',
+      iconImage: icon,
+    );
+    _emit(player);
+    return jsonEncode(_playerJson(player));
+  }
+
+  Map<String, dynamic> _playerJson(PlayerData player) => {
+    'playerID': player.playerID,
+    'displayName': player.displayName,
+    'iconImage': player.iconImage,
+  };
+
+  @override
+  Future<String?> unlock({required Achievement achievement}) =>
+      _signedInCall(() => _achievements.unlock(achievement));
+
+  @override
+  Future<String?> increment({required Achievement achievement}) =>
+      _signedInCall(() => _achievements.increment(achievement));
+
+  @override
+  Future<String?> setSteps({required Achievement achievement}) =>
+      _signedInCall(() => _achievements.setSteps(achievement));
+
+  @override
+  Future<String?> loadAchievements({
+    bool forceRefresh = false,
+    bool ignoreImages = false,
+  }) => _signedInCall(() => _achievements.load(ignoreImages: ignoreImages));
+
+  @override
+  Future<String?> resetAchievements() =>
+      _signedInCall(_achievements.reset);
+
+  @override
+  Future<FriendsAccess> get friendsAccess async => FriendsAccess.granted;
+
+  @override
+  Future<String?> loadFriends({
+    required int pageSize,
+    bool forceRefresh = false,
+  }) => _signedInCall(() async {
+    final data = await _client.client('/Client/GetFriendsList', {
+      'ProfileConstraints': _profileConstraints,
+    });
+    final friends = (data['Friends'] as List? ?? const []).whereType<Map>();
+    final players = <Map<String, dynamic>>[];
+    for (final friend in friends.take(pageSize)) {
+      final profile = (friend['Profile'] as Map?) ?? const {};
+      final avatarUrl = profile['AvatarUrl'] as String?;
+      players.add({
+        'playerID':
+            (profile['PlayerId'] ?? friend['FriendPlayFabId']) as String?,
+        'displayName':
+            (profile['DisplayName'] ?? friend['TitleDisplayName'] ?? '')
+                as String,
+        'iconImage': avatarUrl == null || avatarUrl.isEmpty
+            ? null
+            : base64Encode(await _client.downloadBytes(avatarUrl)),
+      });
+    }
+    return jsonEncode(players);
+  });
+
+  @override
+  Future<String?> getAuthCode(
+    String clientID, {
+    bool forceRefreshToken = false,
+  }) async => throw notSupported('getAuthCode');
+
+  @override
+  Future<void> dispose() async {
+    _client.close();
+    await _player.close();
+  }
 }

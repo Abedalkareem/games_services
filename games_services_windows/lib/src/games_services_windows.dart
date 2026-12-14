@@ -7,6 +7,7 @@ import 'package:games_services_platform_interface/models.dart';
 import 'package:games_services_platform_interface/src/util/device.dart';
 
 import 'errors.dart';
+import 'playfab/playfab_client.dart';
 import 'playfab/playfab_service.dart';
 import 'steam/steam_service.dart';
 import 'windows_service.dart';
@@ -38,7 +39,11 @@ class GamesServicesWindows extends GamesServicesPlatform {
     required String sessionTicket,
   }) {
     if (!Device.isPlatformWindows) return;
-    useService(PlayFabService(titleId: titleId, sessionTicket: sessionTicket));
+    useService(
+      PlayFabService(
+        client: PlayFabClient(titleId: titleId, sessionTicket: sessionTicket),
+      ),
+    );
   }
 
   @visibleForTesting

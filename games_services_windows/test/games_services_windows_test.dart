@@ -106,8 +106,10 @@ void main() {
       throwsCode('not_supported'),
     );
     GamesServicesWindows.usePlayFab(titleId: 't', sessionTicket: 's');
+    // PlayFab has no screens; this proves a service is selected without
+    // touching the network.
     await expectLater(
-      GamesServicesWindows().signIn(),
+      GamesServicesWindows().showAchievements(),
       throwsCode('not_supported'),
     );
   });
