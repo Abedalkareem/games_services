@@ -18,6 +18,14 @@ Future<(FakePlayFab, PlayFabService)> signedIn() async {
 String _hex(String name) =>
     '${utf8.encode(name).map((b) => b.toRadixString(16).padLeft(2, '0')).join()}.save';
 
+const _indexFile = 'games_services_saves_index.json';
+
+Map<String, dynamic> _index(FakePlayFab fake) =>
+    jsonDecode(utf8.decode(fake.files[_indexFile]!)) as Map<String, dynamic>;
+
+List<String> _saveFiles(FakePlayFab fake) =>
+    fake.files.keys.where((k) => k != _indexFile).toList();
+
 List<SavedGame> _games(String? json) => [
   for (final e in jsonDecode(json!) as List) SavedGame.fromJson(e as Map),
 ];
@@ -42,7 +50,7 @@ void main() {
     expect(envelope['deviceName'], isNotEmpty);
     expect(envelope['modificationDate'], isA<int>());
 
-    final entry = fake.objects['saved_games']!['slot1'] as Map;
+    final entry = _index(fake)['slot1'] as Map;
     expect(entry['description'], 'Cave');
     expect(entry['playedTimeMillis'], 90000);
     expect(entry['modificationDate'], envelope['modificationDate']);
@@ -56,8 +64,8 @@ void main() {
       service.saveGame(data: 'a', name: 'one'),
       service.saveGame(data: 'b', name: 'two'),
     ]);
-    expect(fake.objects['saved_games']!.keys, unorderedEquals(['one', 'two']));
-    expect(fake.files.keys, unorderedEquals([_hex('one'), _hex('two')]));
+    expect(_index(fake).keys, unorderedEquals(['one', 'two']));
+    expect(_saveFiles(fake), unorderedEquals([_hex('one'), _hex('two')]));
   });
 
   test('loadGame returns data', () async {
@@ -90,7 +98,7 @@ void main() {
     expect(games.single.modificationDate, greaterThan(0));
   });
 
-  test('getSavedGames ignoreImages skips file reads', () async {
+  test('getSavedGames ignoreImages skips the cover downloads', () async {
     final (fake, service) = await signedIn();
     await service.saveGame(
       data: 'x',
@@ -99,11 +107,22 @@ void main() {
     );
     final games = _games(await service.getSavedGames(ignoreImages: true));
     expect(games.single.coverImage, isNull);
-    expect(fake.downloads, isEmpty);
-    expect(
-      fake.requests.map((r) => r.url.path),
-      isNot(contains('/File/GetFiles')),
-    );
+    // Only the index file is downloaded, not the save with the cover.
+    expect(fake.downloads, hasLength(1));
+    expect(fake.downloads.single, contains(_indexFile));
+  });
+
+  test('ten saves with descriptions are all listed', () async {
+    final (_, service) = await signedIn();
+    for (var i = 0; i < 10; i++) {
+      await service.saveGame(
+        data: 'd$i',
+        name: 'slot$i',
+        description: 'A long description of save number $i ' * 5,
+      );
+    }
+    final games = _games(await service.getSavedGames(ignoreImages: true));
+    expect(games.map((g) => g.name), [for (var i = 0; i < 10; i++) 'slot$i']);
   });
 
   test('getSavedGames on a fresh profile is empty', () async {
@@ -116,8 +135,8 @@ void main() {
     await service.saveGame(data: 'a', name: 'one');
     await service.saveGame(data: 'b', name: 'two');
     await service.deleteGame(name: 'one');
-    expect(fake.files.keys, [_hex('two')]);
-    expect(fake.objects['saved_games']!.keys, ['two']);
+    expect(_saveFiles(fake), [_hex('two')]);
+    expect(_index(fake).keys, ['two']);
   });
 
   test('saving again overwrites (last write wins)', () async {
@@ -125,7 +144,7 @@ void main() {
     await service.saveGame(data: 'a', name: 'one');
     await service.saveGame(data: 'b', name: 'one');
     expect(await service.loadGame(name: 'one'), 'b');
-    expect(fake.objects['saved_games']!.keys, ['one']);
+    expect(_index(fake).keys, ['one']);
   });
 
   test('rejects unsafe save names', () async {
@@ -145,7 +164,7 @@ void main() {
   test('non-ASCII names are stored under a legal file name', () async {
     final (fake, service) = await signedIn();
     await service.saveGame(data: 'd', name: 'حفظ 1');
-    expect(fake.files.keys.single, matches(RegExp(r'^[A-Za-z0-9()_.\-]+$')));
+    expect(_saveFiles(fake).single, matches(RegExp(r'^[A-Za-z0-9()_.\-]+$')));
     expect(await service.loadGame(name: 'حفظ 1'), 'd');
   });
 

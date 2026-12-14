@@ -49,6 +49,13 @@ class PlayFabLeaderboards {
     required int maxResults,
   }) async {
     final name = _idOf(leaderboardID);
+    if (maxResults < 1) {
+      throw ArgumentError.value(
+        maxResults,
+        'maxResults',
+        'Must be at least 1.',
+      );
+    }
     final count = maxResults.clamp(1, _maxPageSize);
     final Map<String, dynamic> data;
     if (scope == PlayerScope.friendsOnly) {

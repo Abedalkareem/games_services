@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -206,6 +207,48 @@ void main() {
     final error = await _thrown(client.client('/Client/GetPlayerProfile', {}));
 
     expect(error.code, GamesServicesWindowsErrorCode.requestFailed);
+  });
+
+  test('a request that never answers times out as request_failed', () async {
+    final never = Completer<http.Response>();
+    final client = PlayFabClient(
+      titleId: 'ABC',
+      sessionTicket: 'T',
+      httpClient: MockClient((_) => never.future),
+      requestTimeout: const Duration(milliseconds: 20),
+    );
+
+    expect(
+      (await _thrown(client.client('/Client/GetPlayerProfile', {}))).code,
+      GamesServicesWindowsErrorCode.requestFailed,
+    );
+    expect(
+      (await _thrown(client.uploadBytes('https://f.test/u', [1]))).code,
+      GamesServicesWindowsErrorCode.requestFailed,
+    );
+    expect(
+      (await _thrown(client.downloadBytes('https://f.test/d'))).code,
+      GamesServicesWindowsErrorCode.requestFailed,
+    );
+  });
+
+  test('a non-ClientException failure maps to request_failed', () async {
+    final client = _client(
+      MockClient((_) async => throw const FormatException('bad url')),
+    );
+
+    expect(
+      (await _thrown(client.client('/Client/GetPlayerProfile', {}))).code,
+      GamesServicesWindowsErrorCode.requestFailed,
+    );
+    expect(
+      (await _thrown(client.downloadBytes('https://f.test/d'))).code,
+      GamesServicesWindowsErrorCode.requestFailed,
+    );
+    expect(
+      (await _thrown(client.uploadBytes('https://f.test/u', [1]))).code,
+      GamesServicesWindowsErrorCode.requestFailed,
+    );
   });
 
   test('uploadBytes puts the blob and maps failures', () async {

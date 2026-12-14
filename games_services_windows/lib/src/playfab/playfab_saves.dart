@@ -8,24 +8,30 @@ import 'package:games_services_platform_interface/models.dart';
 import '../errors.dart';
 import 'playfab_client.dart';
 
-/// Object holding the saved games index on the player's entity profile.
-const savedGamesIndexObject = 'saved_games';
+/// Entity file holding the saved games index.
+///
+/// The index is a file and not an entity object because the entity object
+/// docs only call objects "small JSON-serializable objects" and publish no
+/// size limit
+/// (https://learn.microsoft.com/gaming/playfab/features/data/entities/entity-objects),
+/// while file size limits are configurable per title
+/// (https://learn.microsoft.com/gaming/playfab/features/data/entities/entity-files).
+/// Ten saves with descriptions must not hit an unknown object limit.
+const savedGamesIndexFile = 'games_services_saves_index.json';
 
-/// Saved games stored as PlayFab entity files, plus an index object.
+/// Saved games stored as PlayFab entity files, plus an index file.
 ///
 /// Each save is the file `<hex of the name>.save` holding a JSON envelope
 /// (`data`, `description`, `playedTimeMillis`, `modificationDate`,
 /// `deviceName`, `coverImage` as base64). File names are limited to
 /// `a-Z 0-9 ( ) _ - .`, so the name is hex encoded, as in PR #230 by
-/// RealMeeseeks. The index object lists every save without its cover image,
+/// RealMeeseeks. The index file lists every save without its cover image,
 /// so listing needs no file reads. The last write wins.
 ///
 /// - https://learn.microsoft.com/rest/api/playfab/data/file/initiate-file-uploads
 /// - https://learn.microsoft.com/rest/api/playfab/data/file/finalize-file-uploads
 /// - https://learn.microsoft.com/rest/api/playfab/data/file/get-files
 /// - https://learn.microsoft.com/rest/api/playfab/data/file/delete-files
-/// - https://learn.microsoft.com/rest/api/playfab/data/object/set-objects
-/// - https://learn.microsoft.com/rest/api/playfab/data/object/get-objects
 class PlayFabSaves {
   PlayFabSaves(this._client);
 
@@ -62,24 +68,7 @@ class PlayFabSaves {
         'coverImage': coverImage == null ? null : base64Encode(coverImage),
       };
 
-      final init = await _client.entity('/File/InitiateFileUploads', {
-        'Entity': entity,
-        'FileNames': [fileName],
-      });
-      final details = (init['UploadDetails'] as List? ?? const []);
-      final url = details.isEmpty ? null : (details.first as Map)['UploadUrl'];
-      if (url is! String) {
-        throw windowsError(
-          GamesServicesWindowsErrorCode.requestFailed,
-          'InitiateFileUploads returned no upload URL.',
-        );
-      }
-      await _client.uploadBytes(url, utf8.encode(jsonEncode(envelope)));
-      await _client.entity('/File/FinalizeFileUploads', {
-        'Entity': entity,
-        'FileNames': [fileName],
-        'ProfileVersion': init['ProfileVersion'],
-      });
+      await _uploadFile(entity, fileName, utf8.encode(jsonEncode(envelope)));
 
       final index = await _readIndex(entity);
       index[name] = {
@@ -106,9 +95,8 @@ class PlayFabSaves {
 
   Future<String?> list({required bool ignoreImages}) async {
     final entity = await _entity();
-    final index = await _readIndex(entity);
-    Map<String, dynamic> files = const {};
-    if (!ignoreImages && index.isNotEmpty) files = await _fileMetadata(entity);
+    final files = await _fileMetadata(entity);
+    final index = await _download(files[savedGamesIndexFile]) ?? {};
     final games = <Map>[];
     for (final item in index.entries) {
       final info = item.value is Map ? item.value as Map : const {};
@@ -149,6 +137,32 @@ class PlayFabSaves {
     });
   }
 
+  /// initiate, PUT, finalize for one file.
+  Future<void> _uploadFile(
+    Map<String, dynamic> entity,
+    String fileName,
+    List<int> bytes,
+  ) async {
+    final init = await _client.entity('/File/InitiateFileUploads', {
+      'Entity': entity,
+      'FileNames': [fileName],
+    });
+    final details = (init['UploadDetails'] as List? ?? const []);
+    final url = details.isEmpty ? null : (details.first as Map)['UploadUrl'];
+    if (url is! String) {
+      throw windowsError(
+        GamesServicesWindowsErrorCode.requestFailed,
+        'InitiateFileUploads returned no upload URL.',
+      );
+    }
+    await _client.uploadBytes(url, bytes);
+    await _client.entity('/File/FinalizeFileUploads', {
+      'Entity': entity,
+      'FileNames': [fileName],
+      'ProfileVersion': init['ProfileVersion'],
+    });
+  }
+
   Future<Map<String, dynamic>> _entity() async {
     final key = await _client.ensureEntityKey();
     return {'Id': key.id, 'Type': key.type};
@@ -181,24 +195,13 @@ class PlayFabSaves {
     }
   }
 
-  Future<Map<String, dynamic>> _readIndex(Map<String, dynamic> entity) async {
-    final data = await _client.entity('/Object/GetObjects', {'Entity': entity});
-    final object = (data['Objects'] as Map?)?[savedGamesIndexObject];
-    final index = object is Map ? object['DataObject'] : null;
-    return index is Map ? index.cast<String, dynamic>() : {};
-  }
+  Future<Map<String, dynamic>> _readIndex(Map<String, dynamic> entity) async =>
+      await _readEnvelope(entity, savedGamesIndexFile) ?? {};
 
   Future<void> _writeIndex(
     Map<String, dynamic> entity,
     Map<String, dynamic> index,
-  ) async {
-    await _client.entity('/Object/SetObjects', {
-      'Entity': entity,
-      'Objects': [
-        {'ObjectName': savedGamesIndexObject, 'DataObject': index},
-      ],
-    });
-  }
+  ) => _uploadFile(entity, savedGamesIndexFile, utf8.encode(jsonEncode(index)));
 
   String _fileName(String name) {
     if (name.isEmpty ||

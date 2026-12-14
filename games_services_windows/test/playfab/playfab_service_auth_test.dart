@@ -27,10 +27,10 @@ void main() {
 
     final json = jsonDecode(result!) as Map<String, dynamic>;
     final player = PlayerData.fromJson(json);
-    expect(player.playerID, 'P1');
+    expect(player.playerID, 'E1');
     expect(player.displayName, 'Sam');
     expect(player.iconImage, base64Encode([1, 2, 3]));
-    expect(emitted.single?.playerID, 'P1');
+    expect(emitted.single?.playerID, 'E1');
     final body = jsonDecode(fake.requests.first.body);
     expect(body['ProfileConstraints'], {
       'ShowDisplayName': true,
@@ -38,10 +38,49 @@ void main() {
     });
   });
 
+  test('the player id is the entity id leaderboard rows carry', () async {
+    final fake = FakePlayFab()
+      ..leaderboards['high'] = [
+        {
+          'Rank': 1,
+          'Scores': ['5'],
+          'Entity': {'Id': 'E1', 'Type': 'title_player_account'},
+        },
+      ];
+    final service = fake.service();
+    final me = PlayerData.fromJson(
+      jsonDecode((await service.signIn(ignoreImages: true))!)
+          as Map<String, dynamic>,
+    );
+    final rows =
+        jsonDecode(
+              (await service.loadLeaderboardScores(
+                windowsLeaderboardID: 'high',
+                scope: PlayerScope.global,
+                timeScope: TimeScope.allTime,
+                maxResults: 5,
+              ))!,
+            )
+            as List;
+    expect((rows.single as Map)['scoreHolder']['playerID'], me.playerID);
+  });
+
+  test('signIn succeeds when the avatar cannot be downloaded', () async {
+    for (final url in ['https://img.test/files/missing.png', 'http://[bad']) {
+      final fake = FakePlayFab(
+        profile: {'PlayerId': 'P1', 'DisplayName': 'Sam', 'AvatarUrl': url},
+      );
+      final result = await fake.service().signIn();
+      final json = jsonDecode(result!) as Map<String, dynamic>;
+      expect(json['displayName'], 'Sam', reason: url);
+      expect(json['iconImage'], isNull, reason: url);
+    }
+  });
+
   test('player replays the latest value to a late listener', () async {
     final service = FakePlayFab().service();
     await service.signIn();
-    expect((await service.player.first)?.playerID, 'P1');
+    expect((await service.player.first)?.playerID, 'E1');
   });
 
   test('signIn with ignoreImages skips avatar download', () async {
@@ -83,7 +122,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     expect(error.code, 'session_expired');
-    expect(emitted.map((p) => p?.playerID), ['P1', null]);
+    expect(emitted.map((p) => p?.playerID), ['E1', null]);
     expect((await thrown(service.loadAchievements())).code, 'not_signed_in');
   });
 

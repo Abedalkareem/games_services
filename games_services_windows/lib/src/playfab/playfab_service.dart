@@ -68,10 +68,13 @@ class PlayFabService extends WindowsService {
   @override
   Future<String?> signIn({bool ignoreImages = false}) async {
     final Map<String, dynamic> data;
+    final ({String id, String type}) entity;
     try {
       data = await _client.client('/Client/GetPlayerProfile', {
-        'ProfileConstraints': {'ShowDisplayName': true, 'ShowAvatarUrl': true},
+        'ProfileConstraints': _profileConstraints,
       });
+      // The player id is the entity id, the same id leaderboard rows carry.
+      entity = await _client.ensureEntityKey();
     } on PlatformException catch (e) {
       if (e.code == GamesServicesWindowsErrorCode.sessionExpired) {
         _signedIn = false;
@@ -80,21 +83,19 @@ class PlayFabService extends WindowsService {
       rethrow;
     }
     final profile = (data['PlayerProfile'] as Map?)?.cast<String, dynamic>();
-    final id = profile?['PlayerId'] as String?;
-    if (profile == null || id == null) {
+    if (profile == null || profile['PlayerId'] == null) {
       throw windowsError(
         GamesServicesWindowsErrorCode.requestFailed,
         'GetPlayerProfile returned no player profile.',
       );
     }
     final avatarUrl = profile['AvatarUrl'] as String?;
-    String? icon;
-    if (!ignoreImages && avatarUrl != null && avatarUrl.isNotEmpty) {
-      icon = base64Encode(await _client.downloadBytes(avatarUrl));
-    }
+    final icon = ignoreImages
+        ? null
+        : await _client.downloadImageBase64(avatarUrl);
     _signedIn = true;
     final player = PlayerData(
-      playerID: id,
+      playerID: entity.id,
       displayName: (profile['DisplayName'] as String?) ?? '',
       iconImage: icon,
     );
@@ -220,6 +221,9 @@ class PlayFabService extends WindowsService {
     required int pageSize,
     bool forceRefresh = false,
   }) => _signedInCall(() async {
+    if (pageSize < 0) {
+      throw ArgumentError.value(pageSize, 'pageSize', 'Must not be negative.');
+    }
     final data = await _client.client('/Client/GetFriendsList', {
       'ProfileConstraints': _profileConstraints,
     });
@@ -234,9 +238,7 @@ class PlayFabService extends WindowsService {
         'displayName':
             (profile['DisplayName'] ?? friend['TitleDisplayName'] ?? '')
                 as String,
-        'iconImage': avatarUrl == null || avatarUrl.isEmpty
-            ? null
-            : base64Encode(await _client.downloadBytes(avatarUrl)),
+        'iconImage': await _client.downloadImageBase64(avatarUrl),
       });
     }
     return jsonEncode(players);

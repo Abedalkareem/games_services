@@ -1,4 +1,5 @@
 // ignore_for_file: prefer_initializing_formals
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -19,6 +20,7 @@ class PlayFabClient {
     required this.titleId,
     required String sessionTicket,
     http.Client? httpClient,
+    this.requestTimeout = const Duration(seconds: 30),
   }) : _sessionTicket = sessionTicket,
        _http = httpClient ?? http.Client();
 
@@ -26,6 +28,9 @@ class PlayFabClient {
   final String titleId;
   final String _sessionTicket;
   final http.Client _http;
+
+  /// How long one HTTP request may take before it fails with `request_failed`.
+  final Duration requestTimeout;
 
   String? _entityToken;
   ({String id, String type})? _entityKey;
@@ -130,12 +135,14 @@ class PlayFabClient {
   Future<void> uploadBytes(String url, List<int> bytes) async {
     final http.Response response;
     try {
-      response = await _http.put(
-        Uri.parse(url),
-        headers: {'x-ms-blob-type': 'BlockBlob'},
-        body: bytes,
-      );
-    } on http.ClientException catch (e) {
+      response = await _http
+          .put(
+            Uri.parse(url),
+            headers: {'x-ms-blob-type': 'BlockBlob'},
+            body: bytes,
+          )
+          .timeout(requestTimeout);
+    } on Exception catch (e) {
       throw _networkError(e);
     }
     if (response.statusCode != 200 && response.statusCode != 201) {
@@ -150,8 +157,8 @@ class PlayFabClient {
   Future<Uint8List> downloadBytes(String url) async {
     final http.Response response;
     try {
-      response = await _http.get(Uri.parse(url));
-    } on http.ClientException catch (e) {
+      response = await _http.get(Uri.parse(url)).timeout(requestTimeout);
+    } on Exception catch (e) {
       throw _networkError(e);
     }
     if (response.statusCode != 200) {
@@ -163,13 +170,27 @@ class PlayFabClient {
     return response.bodyBytes;
   }
 
+  /// Downloads an image and returns it as base64. Images are optional extras,
+  /// so any failure (bad URL, 404, timeout, no network) gives `null`.
+  Future<String?> downloadImageBase64(String? url) async {
+    if (url == null || url.isEmpty) return null;
+    try {
+      return base64Encode(await downloadBytes(url));
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Releases the underlying HTTP client.
   void close() => _http.close();
 
-  PlatformException _networkError(http.ClientException e) => windowsError(
+  PlatformException _networkError(Exception e) => windowsError(
     GamesServicesWindowsErrorCode.requestFailed,
-    'Network request failed: ${e.message}',
+    'Network request failed: ${_describe(e)}',
   );
+
+  static String _describe(Exception e) =>
+      e is http.ClientException ? e.message : '$e';
 
   Future<Map<String, dynamic>> _post(
     String path,
@@ -178,15 +199,17 @@ class PlayFabClient {
   ) async {
     final http.Response response;
     try {
-      response = await _http.post(
-        Uri.parse('$_baseUrl$path'),
-        headers: {'Content-Type': 'application/json', ...auth},
-        body: jsonEncode(body),
-      );
-    } on http.ClientException catch (e) {
+      response = await _http
+          .post(
+            Uri.parse('$_baseUrl$path'),
+            headers: {'Content-Type': 'application/json', ...auth},
+            body: jsonEncode(body),
+          )
+          .timeout(requestTimeout);
+    } on Exception catch (e) {
       throw _PlayFabError(
         status: 0,
-        message: 'Network request failed: ${e.message}',
+        message: 'Network request failed: ${_describe(e)}',
       );
     }
 

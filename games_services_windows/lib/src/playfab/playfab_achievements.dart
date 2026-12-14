@@ -35,35 +35,51 @@ class PlayFabAchievements {
 
   final PlayFabClient _client;
 
-  Future<String?> unlock(Achievement achievement) async {
-    final id = _idOf(achievement);
-    final definition = await _definition(id);
-    final percent = achievement.percentComplete;
-    final steps = percent < 100
-        ? (definition.totalSteps * percent / 100).round()
-        : definition.totalSteps;
-    await _update(id, steps, definition.totalSteps);
-    return null;
+  // Progress updates read the whole progress map and write it back, so they
+  // run one after another: two started together keep both changes.
+  Future<void> _tail = Future.value();
+
+  Future<T> _serialized<T>(Future<T> Function() action) {
+    final result = _tail.then((_) => action());
+    _tail = result.then<void>((_) {}, onError: (_) {});
+    return result;
   }
 
-  Future<String?> increment(Achievement achievement) async {
+  Future<String?> unlock(Achievement achievement) {
     final id = _idOf(achievement);
-    final definition = await _definition(id);
-    final progress = await _progress();
-    await _update(
-      id,
-      (progress[id] ?? 0) + achievement.steps,
-      definition.totalSteps,
-      current: progress,
-    );
-    return null;
+    return _serialized(() async {
+      final definition = await _definition(id);
+      final percent = achievement.percentComplete;
+      final steps = percent < 100
+          ? (definition.totalSteps * percent / 100).round()
+          : definition.totalSteps;
+      await _update(id, steps, definition.totalSteps);
+      return null;
+    });
   }
 
-  Future<String?> setSteps(Achievement achievement) async {
+  Future<String?> increment(Achievement achievement) {
     final id = _idOf(achievement);
-    final definition = await _definition(id);
-    await _update(id, achievement.steps, definition.totalSteps);
-    return null;
+    return _serialized(() async {
+      final definition = await _definition(id);
+      final progress = await _progress();
+      await _update(
+        id,
+        (progress[id] ?? 0) + achievement.steps,
+        definition.totalSteps,
+        current: progress,
+      );
+      return null;
+    });
+  }
+
+  Future<String?> setSteps(Achievement achievement) {
+    final id = _idOf(achievement);
+    return _serialized(() async {
+      final definition = await _definition(id);
+      await _update(id, achievement.steps, definition.totalSteps);
+      return null;
+    });
   }
 
   Future<String?> load({required bool ignoreImages}) async {
@@ -86,10 +102,10 @@ class PlayFabAchievements {
     return jsonEncode(items);
   }
 
-  Future<String?> reset() async {
+  Future<String?> reset() => _serialized(() async {
     await _write({});
     return null;
-  }
+  });
 
   String _idOf(Achievement achievement) {
     final id = achievement.windowsID;
@@ -104,8 +120,8 @@ class PlayFabAchievements {
   }
 
   Future<String?> _image(String? url, bool ignoreImages) async {
-    if (ignoreImages || url == null || url.isEmpty) return null;
-    return base64Encode(await _client.downloadBytes(url));
+    if (ignoreImages) return null;
+    return _client.downloadImageBase64(url);
   }
 
   Future<List<_Definition>> _definitions() async {

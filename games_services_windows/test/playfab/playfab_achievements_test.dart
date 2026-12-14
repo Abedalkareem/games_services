@@ -62,17 +62,25 @@ void main() {
 
   test('increment adds steps and caps at totalSteps', () async {
     final (fake, service) = await signedIn(progress: '{"ten":4,"one":1}');
-    await service.increment(achievement: Achievement(windowsID: 'ten', steps: 3));
+    await service.increment(
+      achievement: Achievement(windowsID: 'ten', steps: 3),
+    );
     expect(fake.progressMap, {'ten': 7, 'one': 1});
-    await service.increment(achievement: Achievement(windowsID: 'ten', steps: 9));
+    await service.increment(
+      achievement: Achievement(windowsID: 'ten', steps: 9),
+    );
     expect(fake.progressMap['ten'], 10);
   });
 
   test('setSteps sets and caps', () async {
     final (fake, service) = await signedIn();
-    await service.setSteps(achievement: Achievement(windowsID: 'ten', steps: 6));
+    await service.setSteps(
+      achievement: Achievement(windowsID: 'ten', steps: 6),
+    );
     expect(fake.progressMap['ten'], 6);
-    await service.setSteps(achievement: Achievement(windowsID: 'ten', steps: 60));
+    await service.setSteps(
+      achievement: Achievement(windowsID: 'ten', steps: 60),
+    );
     expect(fake.progressMap['ten'], 10);
   });
 
@@ -127,6 +135,41 @@ void main() {
     expect(jsonDecode(result!)[0]['lockedImage'], isNull);
     expect(fake.downloads, isEmpty);
     expect(jsonDecode(result)[0]['completedSteps'], 0);
+  });
+
+  test('concurrent unlocks and increments all persist', () async {
+    final (fake, service) = await signedIn();
+    await Future.wait([
+      service.unlock(achievement: Achievement(windowsID: 'one')),
+      service.increment(achievement: Achievement(windowsID: 'ten', steps: 2)),
+      service.increment(achievement: Achievement(windowsID: 'ten', steps: 3)),
+    ]);
+    expect(fake.progressMap, {'one': 1, 'ten': 5});
+  });
+
+  test('loadFriends with a negative pageSize is an ArgumentError', () async {
+    final (_, service) = await signedIn();
+    await expectLater(service.loadFriends(pageSize: -1), throwsArgumentError);
+  });
+
+  test('loadFriends survives a bad avatar url', () async {
+    final fake = FakePlayFab(
+      friends: [
+        {
+          'FriendPlayFabId': 'F1',
+          'Profile': {
+            'PlayerId': 'F1',
+            'DisplayName': 'Fay',
+            'AvatarUrl': 'https://img.test/files/missing.png',
+          },
+        },
+      ],
+    );
+    final service = fake.service();
+    await service.signIn(ignoreImages: true);
+    final players =
+        jsonDecode((await service.loadFriends(pageSize: 5))!) as List;
+    expect((players.single as Map)['iconImage'], isNull);
   });
 
   test('resetAchievements writes an empty object', () async {

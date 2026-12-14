@@ -123,6 +123,19 @@ void main() {
     });
   });
 
+  test('maxResults below 1 is an ArgumentError', () async {
+    final (_, service) = await signedIn(FakePlayFab());
+    await expectLater(
+      service.loadLeaderboardScores(
+        windowsLeaderboardID: 'high',
+        scope: PlayerScope.global,
+        timeScope: TimeScope.allTime,
+        maxResults: 0,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('rows without display name or date use defaults', () async {
     final fake = FakePlayFab()
       ..leaderboards['high'] = [
