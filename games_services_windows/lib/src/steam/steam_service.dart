@@ -22,7 +22,7 @@ const _int32Max = 0x7FFFFFFF;
 /// - Achievements: Steam achievements; `increment` and `setSteps` use an int32
 ///   stat named like the achievement.
 /// - Leaderboards: Steam leaderboards that already exist in Steamworks.
-/// - Saved games: Steam Cloud files `<name>.save`, `<name>.cover.png` and the
+/// - Saved games: Steam Cloud files `<hex of the name>.save`, `<hex of the name>.cover.png` and the
 ///   index [savedGamesIndexFile].
 class SteamService extends WindowsService {
   SteamService({required this._api});
@@ -425,11 +425,11 @@ class SteamService extends WindowsService {
     _checkSaveName(name);
     return _serialized(() async {
       final now = DateTime.now().millisecondsSinceEpoch;
-      _write('$name.save', Uint8List.fromList(utf8.encode(data)));
+      _write(_saveFile(name), Uint8List.fromList(utf8.encode(data)));
       if (coverImage != null) {
-        _write('$name.cover.png', coverImage);
-      } else if (_api.fileExists('$name.cover.png')) {
-        _api.fileDelete('$name.cover.png');
+        _write(_coverFile(name), coverImage);
+      } else if (_api.fileExists(_coverFile(name))) {
+        _api.fileDelete(_coverFile(name));
       }
       final index = _readIndex();
       index[name] = {
@@ -450,7 +450,7 @@ class SteamService extends WindowsService {
   Future<String?> loadGame({required String name}) async {
     _requireSignedIn();
     _checkSaveName(name);
-    final bytes = _api.fileRead('$name.save');
+    final bytes = _api.fileRead(_saveFile(name));
     if (bytes == null) {
       throw windowsError(
         GamesServicesWindowsErrorCode.notFound,
@@ -465,8 +465,8 @@ class SteamService extends WindowsService {
     _requireSignedIn();
     _checkSaveName(name);
     return _serialized(() async {
-      _api.fileDelete('$name.save');
-      _api.fileDelete('$name.cover.png');
+      _api.fileDelete(_saveFile(name));
+      _api.fileDelete(_coverFile(name));
       final index = _readIndex();
       if (index.remove(name) != null) {
         _write(
@@ -487,9 +487,7 @@ class SteamService extends WindowsService {
     final games = <Map>[];
     for (final item in _readIndex().entries) {
       final info = item.value is Map ? item.value as Map : const {};
-      final cover = ignoreImages
-          ? null
-          : _api.fileRead('${item.key}.cover.png');
+      final cover = ignoreImages ? null : _api.fileRead(_coverFile(item.key));
       games.add(
         SavedGame(
           item.key,
@@ -540,6 +538,15 @@ class SteamService extends WindowsService {
     );
   }
 
+  // The name is hex encoded so case and characters Windows forbids in file
+  // names cannot make two saves collide or fail. The index keeps the real name.
+  static String _hex(String name) =>
+      utf8.encode(name).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+
+  static String _saveFile(String name) => '${_hex(name)}.save';
+
+  static String _coverFile(String name) => '${_hex(name)}.cover.png';
+
   void _checkSaveName(String name) {
     if (name.isEmpty ||
         name.length > 64 ||
@@ -573,6 +580,9 @@ class SteamService extends WindowsService {
     bool forceRefresh = false,
   }) async {
     _requireSignedIn();
+    if (pageSize < 0) {
+      throw ArgumentError.value(pageSize, 'pageSize', 'Must not be negative.');
+    }
     return jsonEncode([
       for (final id in _api.friendIds.take(pageSize))
         _playerJson(

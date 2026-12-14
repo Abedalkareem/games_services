@@ -437,6 +437,11 @@ void main() {
       expect(await service.friendsAccess, FriendsAccess.granted);
     });
 
+    test('loadFriends with a negative pageSize is an ArgumentError', () async {
+      final (_, service) = await signedIn();
+      await expectLater(service.loadFriends(pageSize: -1), throwsArgumentError);
+    });
+
     test('showFriendsList opens the overlay', () async {
       final (api, service) = await signedIn();
       await service.showFriendsList();

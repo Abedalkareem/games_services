@@ -19,6 +19,13 @@ List<SavedGame> _games(String? json) => [
   for (final e in jsonDecode(json!) as List) SavedGame.fromJson(e as Map),
 ];
 
+String _hex(String name) =>
+    utf8.encode(name).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+
+String _saveFile(String name) => '${_hex(name)}.save';
+
+String _coverFile(String name) => '${_hex(name)}.cover.png';
+
 Map<String, dynamic> _index(FakeSteamApi api) =>
     jsonDecode(utf8.decode(api.files[savedGamesIndexFile]!))
         as Map<String, dynamic>;
@@ -33,8 +40,8 @@ void main() {
       playedTime: const Duration(seconds: 90),
       coverImage: Uint8List.fromList([9, 8, 7]),
     );
-    expect(utf8.decode(api.files['slot1.save']!), 'level=3');
-    expect(api.files['slot1.cover.png'], [9, 8, 7]);
+    expect(utf8.decode(api.files[_saveFile('slot1')]!), 'level=3');
+    expect(api.files[_coverFile('slot1')], [9, 8, 7]);
     final entry = _index(api)['slot1'] as Map;
     expect(entry['description'], 'Cave');
     expect(entry['playedTimeMillis'], 90000);
@@ -54,6 +61,23 @@ void main() {
     expect(_index(api), isEmpty);
     expect(_games(await service.getSavedGames()), isEmpty);
   });
+
+  test(
+    'names differing in case or with forbidden characters are separate',
+    () async {
+      final (api, service) = await signedIn();
+      await service.saveGame(data: 'lower', name: 'slot');
+      await service.saveGame(data: 'upper', name: 'SLOT');
+      await service.saveGame(data: 'odd', name: 'a:b*c?');
+      expect(await service.loadGame(name: 'slot'), 'lower');
+      expect(await service.loadGame(name: 'SLOT'), 'upper');
+      expect(await service.loadGame(name: 'a:b*c?'), 'odd');
+      for (final key in api.files.keys) {
+        expect(key, matches(RegExp(r'^[A-Za-z0-9._]+$')));
+      }
+      expect(_index(api).keys, unorderedEquals(['slot', 'SLOT', 'a:b*c?']));
+    },
+  );
 
   test('getSavedGames ignoreImages has no cover', () async {
     final (_, service) = await signedIn();
