@@ -2,10 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:games_services_platform_interface/device.dart';
 import 'package:games_services_platform_interface/game_services_platform_interface.dart';
 import 'package:games_services_platform_interface/models.dart';
-// ignore: implementation_imports
-import 'package:games_services_platform_interface/src/util/device.dart';
 import 'package:games_services_windows/games_services_windows.dart';
 // ignore: implementation_imports
 import 'package:games_services_windows/src/windows_service.dart';
@@ -85,8 +84,26 @@ void main() {
 
     expect(a.disposeCount, 1);
     expect(b.disposeCount, 0);
-    expect(events.map((e) => e?.playerID), ['1', null, '3']);
+    expect(events.map((e) => e?.playerID), [null, '1', null, '3']);
     await sub.cancel();
+  });
+
+  test('a new listener gets null before any service is chosen', () async {
+    expect(await GamesServicesWindows().player.first, isNull);
+  });
+
+  test('a late listener gets the current player, null after a switch', () async {
+    final a = FakeService();
+    GamesServicesWindows.useService(a);
+    a.playerController.add(const PlayerData(playerID: '1', displayName: 'P'));
+    await Future<void>.delayed(Duration.zero);
+
+    final late = await GamesServicesWindows().player.first;
+    expect(late?.playerID, '1');
+
+    GamesServicesWindows.useService(FakeService());
+    await Future<void>.delayed(Duration.zero);
+    expect(await GamesServicesWindows().player.first, isNull);
   });
 
   test('use* do nothing off Windows', () async {

@@ -1,10 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:games_services_platform_interface/device.dart';
 import 'package:games_services_platform_interface/game_services_platform_interface.dart';
 import 'package:games_services_platform_interface/models.dart';
-// ignore: implementation_imports
-import 'package:games_services_platform_interface/src/util/device.dart';
 
 import 'errors.dart';
 import 'playfab/playfab_client.dart';
@@ -20,6 +19,15 @@ class GamesServicesWindows extends GamesServicesPlatform {
   static StreamSubscription<PlayerData?>? _playerSubscription;
   static StreamController<PlayerData?> _playerController =
       StreamController<PlayerData?>.broadcast();
+
+  // The latest player, replayed to every new listener so a listener added
+  // after sign in still gets the current value (null before any sign in).
+  static PlayerData? _latestPlayer;
+
+  static void _emitPlayer(PlayerData? player) {
+    _latestPlayer = player;
+    _playerController.add(player);
+  }
 
   /// Registers this class as the [GamesServicesPlatform] instance.
   static void registerWith() {
@@ -54,11 +62,11 @@ class GamesServicesWindows extends GamesServicesPlatform {
     _playerSubscription?.cancel();
     _service = service;
     _playerSubscription = service.player.listen(
-      _playerController.add,
+      _emitPlayer,
       onError: _playerController.addError,
     );
     if (old != null) {
-      _playerController.add(null);
+      _emitPlayer(null);
       old.dispose();
     }
   }
@@ -69,6 +77,7 @@ class GamesServicesWindows extends GamesServicesPlatform {
     _playerSubscription?.cancel();
     _playerSubscription = null;
     _service = null;
+    _latestPlayer = null;
     _playerController.close();
     _playerController = StreamController<PlayerData?>.broadcast();
   }
@@ -81,7 +90,14 @@ class GamesServicesWindows extends GamesServicesPlatform {
       ));
 
   @override
-  Stream<PlayerData?> get player => _playerController.stream;
+  Stream<PlayerData?> get player => Stream<PlayerData?>.multi((listener) {
+    listener.add(_latestPlayer);
+    final subscription = _playerController.stream.listen(
+      listener.add,
+      onError: listener.addError,
+    );
+    listener.onCancel = subscription.cancel;
+  });
 
   @override
   Future<String?> increment({required Achievement achievement}) async =>
