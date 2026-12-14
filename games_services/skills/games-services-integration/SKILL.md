@@ -1,12 +1,12 @@
 ---
 name: games-services-integration
-description: Add Game Center (iOS/macOS) and Google Play Games Services (Android) to a Flutter game with the games_services plugin. Use when a Flutter project needs sign-in, achievements, leaderboards, cloud saved games, friends or player info, or when fixing games_services setup, sign-in or platform errors.
+description: Add Game Center (iOS/macOS), Google Play Games Services (Android) and Steam or PlayFab (Windows) to a Flutter game with the games_services plugin. Use when a Flutter project needs sign-in, achievements, leaderboards, cloud saved games, friends or player info, or when fixing games_services setup, sign-in or platform errors.
 license: MIT
 ---
 
 # games_services
 
-`games_services` gives a Flutter game one Dart API over Apple Game Center (iOS 14.0+, macOS 11.0+) and Google Play Games Services v2 (Android). Import it with:
+`games_services` gives a Flutter game one Dart API over Apple Game Center (iOS 14.0+, macOS 11.0+), Google Play Games Services v2 (Android) and, on Windows, Steam or PlayFab. Import it with:
 
 ```dart
 import 'package:games_services/games_services.dart';
@@ -48,6 +48,21 @@ Without this setup, sign-in fails and every other call throws `not_authenticated
 - While the game is unpublished, only accounts listed as testers in Play Games Services can sign in.
 - Saved games must be turned on in the Play Games Services configuration.
 
+**Windows** (pick Steam or PlayFab; there is no platform service)
+- Add `games_services_windows` to the app's `pubspec.yaml`. Choose the service once at startup, before `GameAuth.signIn()`; both calls do nothing off Windows:
+
+```dart
+import 'package:games_services_windows/games_services_windows.dart';
+
+GamesServicesWindows.useSteam();
+// or: the app logs the player in to PlayFab itself, then
+GamesServicesWindows.usePlayFab(titleId: 'ABCD1', sessionTicket: ticket);
+```
+
+- **Steam:** ship `steam_api64.dll` (Steamworks SDK 1.65 or newer) next to the `.exe`, never commit it, and put `steam_appid.txt` next to it for development. Create the achievements, stats and leaderboards in Steamworks. `Achievement.windowsID` is the achievement API name; `increment`/`setSteps` write an int32 stat with the same name. `Score.windowsLeaderboardID` is an existing leaderboard name, scores are int32.
+- **PlayFab:** the plugin never logs in. After a `session_expired` error, log in again, call `usePlayFab` with the new ticket and `signIn` again. Leaderboards use Leaderboards v2: create a statistic and a leaderboard with the same name, which is `windowsLeaderboardID`. Achievements are the title data key `achievements` (JSON array of `id`, `name`, `description`, `totalSteps`, `lockedImage`, `unlockedImage`); progress is the user data key `achievements_progress` and is client-writable.
+- Full setup and the per-service method table: https://github.com/Abedalkareem/games_services/blob/develop/docs/windows.md
+
 ## 2. Sign in before anything else
 
 ```dart
@@ -65,23 +80,28 @@ await GameAuth.signIn();
 
 ## 3. Pass both platform IDs
 
-Achievements, scores and leaderboards take an ID for each platform, and the plugin picks the right one at runtime:
+Achievements, scores and leaderboards take an ID for each platform, and the plugin picks the right one at runtime. Add `windowsID` and `windowsLeaderboardID` when the game ships on Windows:
 
 ```dart
 await Achievements.unlock(
-  achievement: Achievement(androidID: 'CgkI_android_id', iOSID: 'ios_id'),
+  achievement: Achievement(
+    androidID: 'CgkI_android_id',
+    iOSID: 'ios_id',
+    windowsID: 'windows_id',
+  ),
 );
 
 await Leaderboards.submitScore(
   score: Score(
     androidLeaderboardID: 'CgkI_android_leaderboard',
     iOSLeaderboardID: 'ios_leaderboard',
+    windowsLeaderboardID: 'windows_leaderboard',
     value: 1200,
   ),
 );
 ```
 
-Keep the IDs in one constants file. Don't pass an empty ID for the platform you're running on.
+Keep the IDs in one constants file. Don't pass an empty ID for the platform you're running on: on Windows an empty `windowsID` or `windowsLeaderboardID` throws `ArgumentError`.
 
 ## 4. Respect platform-only calls
 
@@ -94,6 +114,7 @@ Calling a method on a platform that lacks it throws (usually `MissingPluginExcep
 | `Friends.searchForPlayer` | `Friends.showFriendsList`, `Friends.sendFriendRequest` (iOS 15+/macOS 12+) |
 | | `Player.showAccessPoint`, `Player.hideAccessPoint` |
 
+- **Windows:** the methods a service lacks throw `PlatformException(code: 'not_supported')`. Neither Steam nor PlayFab supports `Leaderboards.showLeaderboards` (Steam also lacks `loadPreviousOccurrence`), `SaveGame.showSavedGames`, `Friends.searchForPlayer`, `Friends.sendFriendRequest` or the access point. Steam has overlays for achievements, friends and profiles; PlayFab has no built-in screens, so build the UI from the load methods.
 - `GameAuth.getAuthCode` returns `null` off Android, and `GameAuth.fetchIdentityVerificationSignature` returns `null` off iOS/macOS. Neither throws.
 - `Friends.access` and `Friends.loadFriends` need iOS 14.5+/macOS 11.3+.
 - `Player.viewProfile` (the signed-in player's own profile) works on every supported version. `Friends.viewPlayerProfile` with another player's ID needs iOS 18+/macOS 15+, and fails with `not_supported_for_this_os_version` on older versions.
@@ -119,6 +140,8 @@ try {
 }
 ```
 
+On Windows the codes are `no_service_selected`, `not_supported`, `not_signed_in`, `session_expired`, `steam_not_running`, `steam_dll_missing`, `not_found` and `request_failed` (`GamesServicesWindowsErrorCode`).
+
 `PlatformException` comes from `package:flutter/services.dart`. The common codes are `not_authenticated`, `operation_canceled`, `leaderboard_not_found`, `not_supported_for_this_os_version` and `failed_to_...` codes for each operation. There's a full list in [references/api.md](references/api.md#error-codes).
 
 ## 6. Common tasks
@@ -132,5 +155,6 @@ try {
 ## 7. Testing
 
 - **iOS:** test on a real device or simulator signed in to a Game Center sandbox account. Game Center doesn't work in a build without the Game Center capability.
+- **Windows:** for Steam, run with the Steam client open and signed in, using your app ID in `steam_appid.txt` (Valve's test app 480 works for a first run). For PlayFab, use a title in a test environment.
 - **Android:** test on a device with Google Play services, signed in to a tester account. Use a build signed with a key whose SHA-1 is registered (see setup).
 - There's a working example app in the plugin repo: https://github.com/Abedalkareem/games_services/tree/develop/games_services/example
