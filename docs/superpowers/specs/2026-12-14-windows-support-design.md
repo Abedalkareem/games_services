@@ -206,8 +206,11 @@ once this lands, since it supersedes it.
   An expired or rejected ticket throws `session_expired` and `player` emits `null`; the
   app calls `usePlayFab` again with a new ticket. The entity token is fetched from the
   session ticket and re-fetched once on an auth failure.
-- **The `GamesServices` facade** in `games_services/lib` has no platform checks, so it
-  stays as is apart from docs.
+- **The `GamesServices` facade** in `games_services/lib` has no platform checks, but its
+  leaderboard methods take `iOSLeaderboardID` / `androidLeaderboardID` arguments directly
+  (`showLeaderboards`, `loadLeaderboardScores`, `getPlayerScoreObject`,
+  `loadPreviousOccurrence`, `Player.getPlayerScore`). Each gains an optional
+  `windowsLeaderboardID`, in the facade and the interface (non-breaking).
 - **CI:** a new `windows.yaml` workflow next to `danger.yaml`. Release order is
   interface → windows → plugin (the plugin resolves the windows package from pub.dev);
   the release recipe is documented, not scripted.
