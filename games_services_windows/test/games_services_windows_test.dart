@@ -101,9 +101,11 @@ void main() {
 
   test('useSteam and usePlayFab select a service on Windows', () async {
     GamesServicesWindows.useSteam();
+    // Steam rejects calls before signIn; this proves the Steam service is
+    // selected without loading the Steam DLL.
     await expectLater(
-      GamesServicesWindows().signIn(),
-      throwsCode('not_supported'),
+      GamesServicesWindows().showAchievements(),
+      throwsCode('not_signed_in'),
     );
     GamesServicesWindows.usePlayFab(titleId: 't', sessionTicket: 's');
     // PlayFab has no screens; this proves a service is selected without

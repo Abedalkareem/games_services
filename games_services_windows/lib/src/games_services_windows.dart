@@ -9,6 +9,7 @@ import 'package:games_services_platform_interface/src/util/device.dart';
 import 'errors.dart';
 import 'playfab/playfab_client.dart';
 import 'playfab/playfab_service.dart';
+import 'steam/steam_ffi.dart';
 import 'steam/steam_service.dart';
 import 'windows_service.dart';
 
@@ -29,7 +30,7 @@ class GamesServicesWindows extends GamesServicesPlatform {
   /// Does nothing off Windows.
   static void useSteam() {
     if (!Device.isPlatformWindows) return;
-    useService(SteamService());
+    useService(SteamService(api: FfiSteamApi()));
   }
 
   /// Use PlayFab with a session ticket the game obtained itself.
