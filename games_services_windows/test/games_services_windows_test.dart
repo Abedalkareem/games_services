@@ -92,19 +92,22 @@ void main() {
     expect(await GamesServicesWindows().player.first, isNull);
   });
 
-  test('a late listener gets the current player, null after a switch', () async {
-    final a = FakeService();
-    GamesServicesWindows.useService(a);
-    a.playerController.add(const PlayerData(playerID: '1', displayName: 'P'));
-    await Future<void>.delayed(Duration.zero);
+  test(
+    'a late listener gets the current player, null after a switch',
+    () async {
+      final a = FakeService();
+      GamesServicesWindows.useService(a);
+      a.playerController.add(const PlayerData(playerID: '1', displayName: 'P'));
+      await Future<void>.delayed(Duration.zero);
 
-    final late = await GamesServicesWindows().player.first;
-    expect(late?.playerID, '1');
+      final late = await GamesServicesWindows().player.first;
+      expect(late?.playerID, '1');
 
-    GamesServicesWindows.useService(FakeService());
-    await Future<void>.delayed(Duration.zero);
-    expect(await GamesServicesWindows().player.first, isNull);
-  });
+      GamesServicesWindows.useService(FakeService());
+      await Future<void>.delayed(Duration.zero);
+      expect(await GamesServicesWindows().player.first, isNull);
+    },
+  );
 
   test('use* do nothing off Windows', () async {
     Device.isPlatformWindows = false;
