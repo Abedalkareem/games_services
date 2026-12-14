@@ -81,7 +81,16 @@ class AppState extends State<App> {
                                       )
                                     else
                                       CircleAvatar(
-                                        child: Text(player.displayName[0]),
+                                        child: Text(
+                                          player.displayName.isEmpty
+                                              ? '?'
+                                              : String.fromCharCode(
+                                                  player
+                                                      .displayName
+                                                      .runes
+                                                      .first,
+                                                ),
+                                        ),
                                       ),
                                     const SizedBox(width: 16.0),
                                     Expanded(
@@ -150,7 +159,7 @@ class AppState extends State<App> {
                                         ElevatedButton(
                                           onPressed: _incrementAchievement,
                                           child: const Text(
-                                            'Increment Achievement (Android only)',
+                                            'Increment Achievement (Android, Windows)',
                                           ),
                                         ),
                                         ElevatedButton(
@@ -197,6 +206,10 @@ class AppState extends State<App> {
                                           child: const Text('Save game'),
                                         ),
                                         ElevatedButton(
+                                          onPressed: _saveTenGames,
+                                          child: const Text('Save 10 games'),
+                                        ),
+                                        ElevatedButton(
                                           onPressed: _loadGame,
                                           child: const Text('Load game'),
                                         ),
@@ -236,7 +249,9 @@ class AppState extends State<App> {
   }
 
   void _getPlayerScore() async {
-    final result = await Player.getPlayerScore();
+    final result = await Player.getPlayerScore(
+      windowsLeaderboardID: "Feet Traveled",
+    );
     print(result);
   }
 
@@ -378,6 +393,18 @@ class AppState extends State<App> {
       playedTime: const Duration(minutes: 42),
     );
     print(result);
+  }
+
+  void _saveTenGames() async {
+    for (var i = 1; i <= 10; i++) {
+      await SaveGame.saveGame(
+        data: jsonEncode(GameData(i, "sword").toJson()),
+        name: "slot$i",
+        description: "Test save number $i with a description",
+        playedTime: Duration(minutes: i),
+      );
+    }
+    print('Saved 10 games');
   }
 
   void _loadGame() async {
