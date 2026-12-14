@@ -73,6 +73,19 @@ class PlayFabClient {
     }
   }
 
+  /// The entity of the signed-in player. Fetches the entity token first if
+  /// nothing called an entity endpoint yet.
+  Future<({String id, String type})> ensureEntityKey() async {
+    if (_entityKey == null) {
+      try {
+        await _fetchEntityToken();
+      } on _PlayFabError catch (e) {
+        throw e.toPlatformException(entityAuthMeansSession: true);
+      }
+    }
+    return _entityKey!;
+  }
+
   /// Calls an entity endpoint (`File/*`, `Object/*`, ...) with the entity
   /// token. The token is fetched on first use, cached, and fetched again once
   /// if PlayFab rejects it. Returns the `data` of the response.

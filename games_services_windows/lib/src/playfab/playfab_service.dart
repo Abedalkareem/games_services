@@ -8,21 +8,24 @@ import '../errors.dart';
 import '../windows_service.dart';
 import 'playfab_achievements.dart';
 import 'playfab_client.dart';
+import 'playfab_leaderboards.dart';
+import 'playfab_saves.dart';
 
-const _profileConstraints = {
-  'ShowDisplayName': true,
-  'ShowAvatarUrl': true,
-};
+const _profileConstraints = {'ShowDisplayName': true, 'ShowAvatarUrl': true};
 
 /// PlayFab backed service. The game signs the player in and passes the
 /// session ticket through [PlayFabClient]; this class never logs in.
 class PlayFabService extends WindowsService {
   PlayFabService({required PlayFabClient client})
     : _client = client,
-      _achievements = PlayFabAchievements(client);
+      _achievements = PlayFabAchievements(client),
+      _leaderboards = PlayFabLeaderboards(client),
+      _saves = PlayFabSaves(client);
 
   final PlayFabClient _client;
   final PlayFabAchievements _achievements;
+  final PlayFabLeaderboards _leaderboards;
+  final PlayFabSaves _saves;
   final StreamController<PlayerData?> _player =
       StreamController<PlayerData?>.broadcast();
 
@@ -67,10 +70,7 @@ class PlayFabService extends WindowsService {
     final Map<String, dynamic> data;
     try {
       data = await _client.client('/Client/GetPlayerProfile', {
-        'ProfileConstraints': {
-          'ShowDisplayName': true,
-          'ShowAvatarUrl': true,
-        },
+        'ProfileConstraints': {'ShowDisplayName': true, 'ShowAvatarUrl': true},
       });
     } on PlatformException catch (e) {
       if (e.code == GamesServicesWindowsErrorCode.sessionExpired) {
@@ -127,8 +127,90 @@ class PlayFabService extends WindowsService {
   }) => _signedInCall(() => _achievements.load(ignoreImages: ignoreImages));
 
   @override
-  Future<String?> resetAchievements() =>
-      _signedInCall(_achievements.reset);
+  Future<String?> resetAchievements() => _signedInCall(_achievements.reset);
+
+  @override
+  Future<String?> submitScore({required Score score}) =>
+      _signedInCall(() => _leaderboards.submitScore(score));
+
+  @override
+  Future<String?> loadLeaderboardScores({
+    String iOSLeaderboardID = "",
+    String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
+    bool playerCentered = false,
+    required PlayerScope scope,
+    required TimeScope timeScope,
+    required int maxResults,
+    bool forceRefresh = false,
+    bool ignoreImages = false,
+  }) => _signedInCall(
+    () => _leaderboards.loadScores(
+      leaderboardID: windowsLeaderboardID,
+      playerCentered: playerCentered,
+      scope: scope,
+      maxResults: maxResults,
+    ),
+  );
+
+  @override
+  Future<String?> getPlayerScoreObject({
+    String iOSLeaderboardID = "",
+    String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
+    required PlayerScope scope,
+    required TimeScope timeScope,
+  }) => _signedInCall(
+    () => _leaderboards.getPlayerScoreObject(windowsLeaderboardID),
+  );
+
+  @override
+  Future<String?> loadPreviousOccurrence({
+    String iOSLeaderboardID = "",
+    String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
+    required TimeScope timeScope,
+  }) => _signedInCall(
+    () => _leaderboards.loadPreviousOccurrence(windowsLeaderboardID),
+  );
+
+  @override
+  Future<int?> getPlayerScore({
+    String iOSLeaderboardID = "",
+    String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
+  }) => _signedInCall(() => _leaderboards.getPlayerScore(windowsLeaderboardID));
+
+  @override
+  Future<String?> saveGame({
+    required String data,
+    required String name,
+    Uint8List? coverImage,
+    String? description,
+    Duration? playedTime,
+  }) => _signedInCall(
+    () => _saves.save(
+      data: data,
+      name: name,
+      coverImage: coverImage,
+      description: description,
+      playedTime: playedTime,
+    ),
+  );
+
+  @override
+  Future<String?> loadGame({required String name}) =>
+      _signedInCall(() => _saves.load(name));
+
+  @override
+  Future<String?> deleteGame({required String name}) =>
+      _signedInCall(() => _saves.delete(name));
+
+  @override
+  Future<String?> getSavedGames({
+    bool forceRefresh = false,
+    bool ignoreImages = false,
+  }) => _signedInCall(() => _saves.list(ignoreImages: ignoreImages));
 
   @override
   Future<FriendsAccess> get friendsAccess async => FriendsAccess.granted;
