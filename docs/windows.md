@@ -76,8 +76,9 @@ await Achievements.unlock(
 
 `Score.windowsLeaderboardID` is the leaderboard's **name** in Steamworks.
 
-- The leaderboard must already exist. There is no auto-create, so a missing one throws `not_found`.
+- The leaderboard must already exist. There is no auto-create, so a missing one throws `not_found` (Steam only: PlayFab throws `request_failed` for a missing leaderboard).
 - Scores are **int32**. A `Score.value` outside `-2147483648` to `2147483647` throws `ArgumentError`.
+- `Score.token` is ignored on Windows (both services).
 - `submitScore` keeps the player's best score under the leaderboard's sort order. A worse score does not replace it.
 - `loadLeaderboardScores` supports `PlayerScope.friendsOnly` and `playerCentered`. `timeScope` is ignored: Steam leaderboards have one scope.
 - `getPlayerScoreObject` and `getPlayerScore` return `null` when the player has no score. `scope` and `timeScope` are ignored.
@@ -93,7 +94,7 @@ await Achievements.unlock(
 
 ### Saved games
 
-Saved games use Steam Cloud, so enable Steam Cloud for your app in Steamworks. Each save is the file `<name>.save`, its cover image is `<name>.cover.png`, and the file `games_services_saves.json` is an index of every save. A name is 1 to 64 characters and cannot contain `/`, `\` or `..`. `description`, `playedTime` and `coverImage` are stored. `showSavedGames` is not supported.
+Saved games use Steam Cloud, so enable Steam Cloud for your app in Steamworks. Each save is the file `<hex of the name>.save` and its cover image is `<hex of the name>.cover.png`. The name is hex encoded (UTF-8 bytes) so names that differ only in case, or that contain characters Windows forbids in file names, cannot collide or fail. The file `games_services_saves.json` is an index of every save, keyed by the real name. A name is 1 to 64 characters and cannot contain `/`, `\` or `..`. `description`, `playedTime` and `coverImage` are stored. `showSavedGames` is not supported.
 
 ## PlayFab
 
@@ -107,11 +108,28 @@ GamesServicesWindows.usePlayFab(titleId: 'ABCD1', sessionTicket: ticket);
 await GameAuth.signIn();
 ```
 
-The plugin never logs in, creates IDs or stores anything on disk. `GameAuth.signIn()` loads the player's profile (ID, display name, avatar).
+The plugin never logs in, creates IDs or stores anything on disk. `GameAuth.signIn()` loads the player's profile (entity ID, display name, avatar). Avatars and other images are best effort: if one cannot be downloaded, it is `null` and the call still succeeds. Every PlayFab request times out after 30 seconds with `request_failed`.
 
 When a ticket is rejected or has expired, calls throw `session_expired`, the player stream emits `null` and the player is signed out. Log in again, call `usePlayFab` with the new ticket, then call `GameAuth.signIn()` again.
 
 PlayFab has no built-in screens. `showAchievements`, `showLeaderboards`, `showSavedGames` and the friends screens throw `not_supported`: build your own UI from the load methods.
+
+### Steam and PlayFab together
+
+You can log in to PlayFab with a Steam ticket. Do the Steam part first:
+
+```dart
+GamesServicesWindows.useSteam();
+await GameAuth.signIn();
+// A Steam web API ticket. 'AzurePlayFab' is the identity string PlayFab expects.
+final ticket = await GameAuth.getAuthCode('AzurePlayFab');
+// Your own code: call PlayFab LoginWithSteam with the ticket, read the SessionTicket.
+final sessionTicket = await loginWithSteam(ticket!);
+GamesServicesWindows.usePlayFab(titleId: 'ABCD1', sessionTicket: sessionTicket);
+await GameAuth.signIn();
+```
+
+Switching to PlayFab shuts Steam down, which ends the Steam overlay and every Steam call in that process. Finish everything you need from Steam, the overlay included, before calling `usePlayFab`. Switching back to Steam in the same process is not verified.
 
 ### Leaderboards
 
@@ -126,6 +144,7 @@ In Game Manager (Progression), for each leaderboard:
 Details:
 
 - `submitScore` writes the statistic named `windowsLeaderboardID`.
+- A missing leaderboard throws `request_failed` (PlayFab has no distinct code for it), not `not_found`.
 - The time scope comes from the leaderboard's reset schedule. The `timeScope` argument is ignored.
 - `loadLeaderboardScores` returns up to 100 rows. `PlayerScope.friendsOnly` uses PlayFab's friend leaderboard, which returns at most 25 friends. `playerCentered` returns the rows around the player.
 - `getPlayerScoreObject` and `getPlayerScore` return `null` when the player has no score. `scope` and `timeScope` are ignored.
@@ -167,13 +186,15 @@ User data written by the client is **client-writable**, so a player can change t
 
 ### Saved games
 
-Each save is an entity file named with the hex encoding of the save name plus `.save`, holding a JSON envelope (`data`, `description`, `playedTimeMillis`, `modificationDate`, `deviceName` and the cover image as base64). An index object named `saved_games` on the player's entity lists every save, so `getSavedGames(ignoreImages: true)` needs no file downloads. A name is 1 to 64 characters and cannot contain `/`, `\` or `..`.
+Each save is an entity file named with the hex encoding of the save name plus `.save`, holding a JSON envelope (`data`, `description`, `playedTimeMillis`, `modificationDate`, `deviceName` and the cover image as base64). An index file named `games_services_saves_index.json` on the player's entity lists every save (it is a file, not an entity object, because PlayFab documents no size limit for objects). `getSavedGames(ignoreImages: true)` downloads only that index, not the saves. A name is 1 to 64 characters and cannot contain `/`, `\` or `..`.
 
 The **last write wins**: two devices saving the same name overwrite each other, and there is no conflict handling.
 
 ### Friends
 
 `Friends.loadFriends` returns PlayFab's friends list (up to `pageSize`), with avatars when the friend has one. `Friends.access` is always `granted`.
+
+PlayFab uses two kinds of ID. The signed-in player's `playerID` (from `GameAuth.signIn()` and the player stream) is the **title player account entity ID**, the same ID leaderboard rows carry in `scoreHolder.playerID`, so you can find your own row by comparing them. The IDs of friends from `loadFriends` are **master PlayFab IDs** (the `PlayFabId` PlayFab uses in its friends API), so do not compare them with leaderboard rows or with your own `playerID`.
 
 ## Method support
 
@@ -213,7 +234,7 @@ Failures are `PlatformException`s. Compare `code`, never `message`. The codes ar
 | `session_expired` | PlayFab rejected the session ticket (or the entity token behind it) as invalid or expired. |
 | `steam_not_running` | Steam could not start: the Steam client is not running or the player is not signed in, or it lacks the 1.65 interfaces. |
 | `steam_dll_missing` | `steam_api64.dll` is missing next to the `.exe`, or is older than SDK 1.65. |
-| `not_found` | The achievement, stat, leaderboard or saved game does not exist. |
+| `not_found` | The achievement, stat or saved game does not exist. On Steam also a missing leaderboard. PlayFab returns `request_failed` for a missing leaderboard. |
 | `request_failed` | A Steam call failed, or a PlayFab request failed (network error, HTTP error, unexpected response or invalid stored data). |
 
 Bad arguments throw `ArgumentError`, not a `PlatformException`:
@@ -221,4 +242,4 @@ Bad arguments throw `ArgumentError`, not a `PlatformException`:
 - An empty `windowsID` or `windowsLeaderboardID` for the active service.
 - A `Score.value` that is `null`, or (Steam) outside the int32 range. Steam stat steps must fit an int32 too.
 - A saved game name that is empty, longer than 64 characters, or has `/`, `\` or `..`.
-- On Steam, `maxResults` below 1 in `loadLeaderboardScores`, and an empty `playerID` in `viewPlayerProfile`.
+- `maxResults` below 1 in `loadLeaderboardScores` and a negative `pageSize` in `loadFriends` (both services), and on Steam an empty `playerID` in `viewPlayerProfile`.
