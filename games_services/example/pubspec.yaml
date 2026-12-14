@@ -13,6 +13,9 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.3
   material_ui: ^1.12.0
+  games_services_windows: ^5.5.0
+  # Example only: used by lib/windows_setup.dart for the PlayFab login.
+  http: ^1.2.0
 
 dev_dependencies:
   flutter_lints: ^6.0.0
