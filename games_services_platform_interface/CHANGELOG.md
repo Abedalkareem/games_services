@@ -1,3 +1,7 @@
+## 5.5.0
+
+- Add Windows IDs (`windowsID`, `windowsLeaderboardID`) and `Device.isPlatformWindows`.
+
 ## 5.4.0
 
 - Add the friends operations: `showFriendsList`, `friendsAccess`, `loadFriends`, `viewPlayerProfile`, `searchForPlayer` and `sendFriendRequest`. (#216)

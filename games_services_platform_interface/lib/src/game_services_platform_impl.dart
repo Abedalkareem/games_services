@@ -133,6 +133,7 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   Future<String?> showLeaderboards({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     TimeScope timeScope = TimeScope.allTime,
     PlayerScope playerScope = PlayerScope.global,
   }) async {
@@ -167,6 +168,7 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
     required int maxResults,
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     bool playerCentered = false,
     bool forceRefresh = false,
     bool ignoreImages = false,
@@ -188,6 +190,7 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   Future<int?> getPlayerScore({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
   }) async {
     return await _methodChannel.invokeMethod("getPlayerScore", {
       "leaderboardID": Device.isPlatformAndroid
@@ -200,6 +203,7 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   Future<String?> getPlayerScoreObject({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     required PlayerScope scope,
     required TimeScope timeScope,
   }) async {
@@ -216,6 +220,7 @@ class MethodChannelGamesServices extends GamesServicesPlatform {
   Future<String?> loadPreviousOccurrence({
     String iOSLeaderboardID = "",
     String androidLeaderboardID = "",
+    String windowsLeaderboardID = "",
     required TimeScope timeScope,
   }) async {
     return await _methodChannel.invokeMethod("loadPreviousOccurrence", {
